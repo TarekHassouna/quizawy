@@ -1,6 +1,7 @@
 package com.quizawy.exam.service;
 
 import com.quizawy.exam.dto.AnswerKeyDTO;
+import com.quizawy.exam.dto.CreateExamRequest;
 import com.quizawy.exam.dto.ExamReportDTO;
 import com.quizawy.exam.dto.SanitizedQuestionDTO;
 import com.quizawy.exam.exception.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import com.quizawy.exam.repository.QuestionRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import java.util.Collections;
 import java.util.List;
@@ -45,14 +47,37 @@ public class ExamService {
                 .orElseThrow(() -> new ResourceNotFoundException("The requested exam was not found."));
     }
 
-    public Exam createExam(Exam exam) {
-        if (exam.getTitle() == null || exam.getTitle().isBlank()) {
+    @Transactional
+    public Exam createExam(CreateExamRequest request) {
+        if (request.title() == null || request.title().isBlank()) {
             throw new IllegalArgumentException("Please enter an exam title.");
         }
-        if (exam.getDurationMinutes() <= 0) {
+        if (request.course() == null || request.course().isBlank()) {
+            throw new IllegalArgumentException("Please enter a course name.");
+        }
+        if (request.durationMinutes() <= 0) {
             throw new IllegalArgumentException("Exam duration must be at least 1 minute.");
         }
-        return examRepository.save(exam);
+        if (request.questions() == null || request.questions().isEmpty()) {
+            throw new IllegalArgumentException("Please add at least one question before creating the exam.");
+        }
+        double totalMarks = 0.0;
+        for (Question q : request.questions()) {
+            validateQuestion(q);
+            totalMarks += q.getPoints();
+        }
+        Exam savedExam = examRepository.save(new Exam(
+                request.title().trim(),
+                request.course().trim(),
+                request.durationMinutes(),
+                totalMarks,
+                request.instructorId()));
+        for (Question q : request.questions()) {
+            q.setQuestionId(null);
+            q.setExamId(savedExam.getExamId());
+            questionRepository.save(q);
+        }
+        return savedExam;
     }
 
     public void deleteExam(Long examId) {
@@ -124,6 +149,10 @@ public class ExamService {
         getExamById(examId);
         if (!questionRepository.existsById(questionId)) {
             throw new ResourceNotFoundException("The requested question was not found.");
+        }
+        List<Question> existing = questionRepository.findByExamId(examId);
+        if (existing.size() <= 1) {
+            throw new IllegalArgumentException("An exam must have at least one question.");
         }
         questionRepository.deleteById(questionId);
         recalculateTotalMarks(examId);

@@ -32,7 +32,7 @@ public class ExamSession {
     }
 
     public boolean isExpired() {
-        return endTime != null && LocalDateTime.now().isAfter(endTime);
+        return endTime != null && LocalDateTime.now().isAfter(endTime.plusSeconds(5));
     }
 
     public Long getSessionId() {

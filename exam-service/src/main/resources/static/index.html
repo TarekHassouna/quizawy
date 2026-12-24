@@ -538,7 +538,10 @@
             </div>
 
             <div class="card">
-                <h2>Create New Exam</h2>
+                <div class="row-between" style="margin-bottom: 12px;">
+                    <h2 style="margin:0;">Create New Exam</h2>
+                    <span id="draftMarksBadge" class="badge badge-blue">Total Marks: 0 (0 questions)</span>
+                </div>
                 <div class="form-grid">
                     <div class="field">
                         <label>Title</label>
@@ -552,11 +555,43 @@
                         <label>Duration (min)</label>
                         <input id="exDuration" type="number" value="15" min="1">
                     </div>
-                    <div class="field">
-                        <label>Total Marks</label>
-                        <input id="exMarks" type="number" value="20" min="1">
+                </div>
+
+                <div style="border-top:1px solid #e2e8f0;margin:16px 0;padding-top:14px;">
+                    <h3 style="margin-top:0;">Add Questions to Exam (at least 1 required)</h3>
+                    <div class="form-grid">
+                        <div class="field" style="grid-column: span 2;">
+                            <label>Question Text</label>
+                            <input id="newQText" placeholder="Enter question text">
+                        </div>
+                        <div class="field">
+                            <label>Type</label>
+                            <select id="newQType" onchange="toggleNewExamQuestionType()">
+                                <option value="MCQ">MCQ</option>
+                                <option value="SHORT_ANSWER">SHORT_ANSWER</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Points</label>
+                            <input id="newQPoints" type="number" value="5" min="1">
+                        </div>
                     </div>
-                    <button onclick="createExam()">Create Exam</button>
+                    <div id="newMcqBuilder" class="mcq-builder">
+                        <div class="row-between" style="margin-bottom: 8px;">
+                            <label style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:0.4px;">MCQ Options (select the correct answer)</label>
+                            <button type="button" class="secondary sm" onclick="addNewMcqOption()">+ Add Option</button>
+                        </div>
+                        <div id="newMcqOptionsContainer"></div>
+                    </div>
+                    <div id="newShortAnswerField" class="field hidden">
+                        <label>Correct Answer</label>
+                        <input id="newQAnswer" placeholder="Exact correct answer">
+                    </div>
+                    <div class="action-group" style="margin-bottom: 12px;">
+                        <button type="button" class="secondary" onclick="stageQuestionForNewExam()">+ Add Question to Exam</button>
+                        <button type="button" onclick="createExam()">Create Exam</button>
+                    </div>
+                    <div id="draftQuestionsList" class="table-wrap"></div>
                 </div>
             </div>
 
@@ -683,12 +718,17 @@
         const EYE_OPEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
         const EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 
+        const MAX_TAB_SWITCHES = 3;
+
         let currentUser = null;
         let selectedExamId = null;
         let editingQuestionId = null;
         let currentExamQuestions = [];
         let mcqDraftOptions = ["", "", "", ""];
         let mcqCorrectIndex = 0;
+        let newExamDraftQuestions = [];
+        let newMcqDraftOptions = ["", "", "", ""];
+        let newMcqCorrectIndex = 0;
         let activeReportExamId = null;
         let activeSession = null;
         let activePaper = [];
@@ -697,6 +737,7 @@
         let tabSwitchCount = 0;
         let lastTabSwitchMs = 0;
         let currentClientIp = "";
+        let isSubmittingExam = false;
 
         function switchAuthTab(mode) {
             const isLogin = mode === "login";
@@ -828,6 +869,8 @@
             if (currentUser.role === "INSTRUCTOR") {
                 document.getElementById("instructorView").classList.remove("hidden");
                 document.getElementById("studentView").classList.add("hidden");
+                renderNewMcqOptions();
+                renderDraftQuestions();
                 await loadInstructorExams();
                 await loadAllProctoringLogs();
             } else {
@@ -913,18 +956,164 @@
             document.getElementById("instructorExams").innerHTML = html;
         }
 
+        function toggleNewExamQuestionType() {
+            const isMcq = document.getElementById("newQType").value === "MCQ";
+            document.getElementById("newMcqBuilder").classList.toggle("hidden", !isMcq);
+            document.getElementById("newShortAnswerField").classList.toggle("hidden", isMcq);
+            if (isMcq) {
+                renderNewMcqOptions();
+            }
+        }
+
+        function syncNewMcqInputs() {
+            const inputs = document.querySelectorAll("#newMcqOptionsContainer input[type='text']");
+            if (inputs.length === newMcqDraftOptions.length) {
+                inputs.forEach((inp, i) => {
+                    newMcqDraftOptions[i] = inp.value;
+                });
+            }
+        }
+
+        function renderNewMcqOptions() {
+            const container = document.getElementById("newMcqOptionsContainer");
+            if (!container) return;
+            if (newMcqCorrectIndex >= newMcqDraftOptions.length) {
+                newMcqCorrectIndex = 0;
+            }
+            let html = "";
+            newMcqDraftOptions.forEach((val, idx) => {
+                const isCorrect = idx === newMcqCorrectIndex;
+                const safeVal = String(val || "").replace(/"/g, "&quot;");
+                html += `<div class="mcq-option-row ${isCorrect ? "correct" : ""}">
+                    <input type="radio" name="newMcqCorrectChoice" ${isCorrect ? "checked" : ""} onchange="selectNewCorrectMcq(${idx})" title="Mark as correct answer">
+                    <input type="text" value="${safeVal}" placeholder="Option ${idx + 1}" oninput="newMcqDraftOptions[${idx}] = this.value">
+                    ${isCorrect ? '<span class="mcq-correct-tag">Correct</span>' : ''}
+                    ${newMcqDraftOptions.length > 2 ? `<button type="button" class="mcq-remove" onclick="removeNewMcqOption(${idx})" title="Remove option">&times;</button>` : ''}
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function selectNewCorrectMcq(idx) {
+            syncNewMcqInputs();
+            newMcqCorrectIndex = idx;
+            renderNewMcqOptions();
+        }
+
+        function addNewMcqOption() {
+            syncNewMcqInputs();
+            newMcqDraftOptions.push("");
+            renderNewMcqOptions();
+        }
+
+        function removeNewMcqOption(idx) {
+            syncNewMcqInputs();
+            if (newMcqDraftOptions.length <= 2) return;
+            newMcqDraftOptions.splice(idx, 1);
+            if (newMcqCorrectIndex === idx) {
+                newMcqCorrectIndex = 0;
+            } else if (newMcqCorrectIndex > idx) {
+                newMcqCorrectIndex -= 1;
+            }
+            renderNewMcqOptions();
+        }
+
+        function stageQuestionForNewExam() {
+            const text = document.getElementById("newQText").value.trim();
+            const type = document.getElementById("newQType").value;
+            const points = Number(document.getElementById("newQPoints").value);
+            if (!text) {
+                showMsg("Please enter the question text.", "error");
+                return;
+            }
+            if (!points || points <= 0) {
+                showMsg("Question points must be greater than 0.", "error");
+                return;
+            }
+            let options = [];
+            let correctAnswer = "";
+            if (type === "MCQ") {
+                syncNewMcqInputs();
+                const selectedVal = (newMcqDraftOptions[newMcqCorrectIndex] || "").trim();
+                options = newMcqDraftOptions.map(s => s.trim()).filter(Boolean);
+                if (options.length < 2) {
+                    showMsg("Please fill in at least 2 MCQ options.", "error");
+                    return;
+                }
+                if (!selectedVal) {
+                    showMsg("Please fill in the option marked as the correct answer.", "error");
+                    return;
+                }
+                correctAnswer = selectedVal;
+            } else {
+                correctAnswer = document.getElementById("newQAnswer").value.trim();
+                if (!correctAnswer) {
+                    showMsg("Please enter the correct answer.", "error");
+                    return;
+                }
+            }
+            newExamDraftQuestions.push({ text, type, options, correctAnswer, points });
+            document.getElementById("newQText").value = "";
+            document.getElementById("newQPoints").value = 5;
+            document.getElementById("newQAnswer").value = "";
+            newMcqDraftOptions = ["", "", "", ""];
+            newMcqCorrectIndex = 0;
+            toggleNewExamQuestionType();
+            renderDraftQuestions();
+            showMsg("Question added to new exam draft.", "ok");
+        }
+
+        function removeDraftQuestion(idx) {
+            newExamDraftQuestions.splice(idx, 1);
+            renderDraftQuestions();
+        }
+
+        function renderDraftQuestions() {
+            const total = newExamDraftQuestions.reduce((acc, q) => acc + Number(q.points || 0), 0);
+            const badge = document.getElementById("draftMarksBadge");
+            if (badge) {
+                badge.textContent = "Total Marks: " + total + " (" + newExamDraftQuestions.length + " question" + (newExamDraftQuestions.length === 1 ? "" : "s") + ")";
+            }
+            const target = document.getElementById("draftQuestionsList");
+            if (!target) return;
+            if (!newExamDraftQuestions.length) {
+                target.innerHTML = "<div class='empty'>No questions staged yet. Add at least 1 question above before creating the exam.</div>";
+                return;
+            }
+            let html = "<table><tr><th>#</th><th>Type</th><th>Question</th><th>Options</th><th>Answer</th><th>Points</th><th></th></tr>";
+            newExamDraftQuestions.forEach((q, idx) => {
+                html += `<tr>
+                    <td>${idx + 1}</td>
+                    <td><span class="badge badge-blue">${q.type}</span></td>
+                    <td>${q.text}</td>
+                    <td>${(q.options || []).join(", ") || "-"}</td>
+                    <td><strong>${q.correctAnswer}</strong></td>
+                    <td>${q.points}</td>
+                    <td><button type="button" class="danger" onclick="removeDraftQuestion(${idx})">Remove</button></td>
+                </tr>`;
+            });
+            html += "</table>";
+            target.innerHTML = html;
+        }
+
         async function createExam() {
             try {
+                if (!newExamDraftQuestions.length) {
+                    showMsg("Please add at least one question before creating the exam.", "error");
+                    return;
+                }
                 const payload = {
                     title: document.getElementById("exTitle").value.trim(),
                     course: document.getElementById("exCourse").value.trim(),
                     durationMinutes: Number(document.getElementById("exDuration").value),
-                    totalMarks: Number(document.getElementById("exMarks").value),
-                    instructorId: currentUser.userId
+                    instructorId: currentUser.userId,
+                    questions: newExamDraftQuestions
                 };
                 const created = await apiFetch(EXAM_API + "/exams", { method: "POST", body: JSON.stringify(payload) });
                 document.getElementById("exTitle").value = "";
                 document.getElementById("exCourse").value = "";
+                newExamDraftQuestions = [];
+                renderDraftQuestions();
                 showMsg("Exam \"" + created.title + "\" created successfully.", "ok");
                 await loadInstructorExams();
             } catch (e) {
@@ -1232,7 +1421,8 @@
                 document.getElementById("ipBadge").className = "badge badge-blue";
                 document.getElementById("ipBadge").textContent = "IP: " + activeSession.clientIp;
                 document.getElementById("tabBadge").className = "badge badge-green";
-                document.getElementById("tabBadge").textContent = "Tab Switches: 0";
+                document.getElementById("tabBadge").textContent = "Tab Switches: 0 / " + MAX_TAB_SWITCHES;
+                isSubmittingExam = false;
 
                 let html = "";
                 activePaper.forEach((q, idx) => {
@@ -1243,10 +1433,10 @@
                         </div>`;
                     if (q.type === "MCQ" && q.options && q.options.length) {
                         for (const opt of q.options) {
-                            html += `<label class="opt-label"><input type="radio" name="q_${q.questionId}" value="${opt}"> <span>${opt}</span></label>`;
+                            html += `<label class="opt-label"><input type="radio" name="q_${q.questionId}" value="${opt}" onchange="autoSaveDraftAnswers()"> <span>${opt}</span></label>`;
                         }
                     } else {
-                        html += `<input type="text" id="ans_${q.questionId}" placeholder="Type your answer here..." style="max-width:460px;margin-top:6px;">`;
+                        html += `<input type="text" id="ans_${q.questionId}" placeholder="Type your answer here..." style="max-width:460px;margin-top:6px;" oninput="autoSaveDraftAnswers()">`;
                     }
                     html += "</div>";
                 });
@@ -1259,6 +1449,10 @@
                     const m = Math.floor(diff / 60);
                     const s = diff % 60;
                     document.getElementById("timerDisplay").textContent = m + ":" + String(s).padStart(2, "0");
+                    if (diff <= 1 && activeSession && !isSubmittingExam) {
+                        clearInterval(timerInterval);
+                        submitExam(true, "Time is up! Your exam was automatically saved and submitted.");
+                    }
                 };
                 tick();
                 timerInterval = setInterval(tick, 1000);
@@ -1268,8 +1462,30 @@
             }
         }
 
-        function recordRealTabSwitch(reason) {
+        function collectCurrentAnswers() {
+            const answers = {};
+            for (const q of activePaper) {
+                if (q.type === "MCQ") {
+                    const checked = document.querySelector(`input[name="q_${q.questionId}"]:checked`);
+                    if (checked) answers[q.questionId] = checked.value;
+                } else {
+                    const inp = document.getElementById("ans_" + q.questionId);
+                    if (inp && inp.value.trim()) answers[q.questionId] = inp.value;
+                }
+            }
+            return answers;
+        }
+
+        function autoSaveDraftAnswers() {
             if (!activeSession) return;
+            try {
+                localStorage.setItem("quizawy_draft_" + activeSession.sessionId, JSON.stringify(collectCurrentAnswers()));
+            } catch (e) {
+            }
+        }
+
+        function recordRealTabSwitch(reason) {
+            if (!activeSession || isSubmittingExam) return;
             const now = Date.now();
             if (now - lastTabSwitchMs < 1500) return;
             lastTabSwitchMs = now;
@@ -1277,9 +1493,9 @@
             tabSwitchCount += 1;
             const badge = document.getElementById("tabBadge");
             badge.className = "badge badge-red";
-            badge.textContent = "Tab Switches: " + tabSwitchCount;
+            badge.textContent = "Tab Switches: " + tabSwitchCount + " / " + MAX_TAB_SWITCHES;
             appendProctorAlert("You left the exam window (" + reason + "). This activity has been recorded.");
-            showMsg("Warning: Leaving the exam tab is not allowed (warning #" + tabSwitchCount + ").", "warn");
+            showMsg("Warning: Leaving the exam tab is not allowed (warning " + tabSwitchCount + " of " + MAX_TAB_SWITCHES + ").", "warn");
 
             fetch(SESSION_API + "/events/tab-switch", {
                 method: "POST",
@@ -1295,6 +1511,10 @@
                     ipAddress: currentClientIp
                 })
             }).catch(() => {});
+
+            if (tabSwitchCount >= MAX_TAB_SWITCHES) {
+                submitExam(true, "Exam automatically finished and saved after reaching 3 tab switches.");
+            }
         }
 
         document.addEventListener("visibilitychange", () => {
@@ -1309,36 +1529,41 @@
             }
         });
 
-        async function submitExam() {
-            if (!activeSession) return;
+        async function submitExam(isAuto = false, autoReason = "") {
+            if (!activeSession || isSubmittingExam) return;
+            isSubmittingExam = true;
+            const sessionToSubmit = activeSession;
             try {
-                const answers = {};
-                for (const q of activePaper) {
-                    if (q.type === "MCQ") {
-                        const checked = document.querySelector(`input[name="q_${q.questionId}"]:checked`);
-                        if (checked) answers[q.questionId] = checked.value;
-                    } else {
-                        const inp = document.getElementById("ans_" + q.questionId);
-                        if (inp) answers[q.questionId] = inp.value;
-                    }
-                }
+                autoSaveDraftAnswers();
+                const answers = collectCurrentAnswers();
                 const grade = await apiFetch(GRADING_API + "/submit", {
                     method: "POST",
+                    keepalive: isAuto,
                     body: JSON.stringify({
-                        sessionId: activeSession.sessionId,
-                        examId: activeSession.examId,
-                        studentId: activeSession.studentId,
+                        sessionId: sessionToSubmit.sessionId,
+                        examId: sessionToSubmit.examId,
+                        studentId: sessionToSubmit.studentId,
                         answers
                     })
                 });
                 if (timerInterval) clearInterval(timerInterval);
                 if (ipPollInterval) clearInterval(ipPollInterval);
+                try {
+                    localStorage.removeItem("quizawy_draft_" + sessionToSubmit.sessionId);
+                } catch (e) {
+                }
                 activeSession = null;
                 document.getElementById("activeExamCard").classList.add("hidden");
-                showMsg("Exam submitted! Your score is " + grade.totalScore + " / " + grade.maxMarks + ".", "ok");
+                if (isAuto && autoReason) {
+                    showMsg(autoReason + " Your score is " + grade.totalScore + " / " + grade.maxMarks + ".", "warn");
+                } else {
+                    showMsg("Exam submitted! Your score is " + grade.totalScore + " / " + grade.maxMarks + ".", "ok");
+                }
                 await loadMyGrades();
             } catch (e) {
                 showMsg(e.message, "error");
+            } finally {
+                isSubmittingExam = false;
             }
         }
 

@@ -45,11 +45,21 @@ class ExamServiceIntegrationTest {
     }
 
     @Test
-    void instructorCanCreateExam() throws Exception {
+    void instructorCannotCreateExamWithoutQuestions() throws Exception {
         mockMvc.perform(post("/exams")
                         .header("X-User-Role", "INSTRUCTOR")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Final Exam\",\"course\":\"CSE447\",\"durationMinutes\":60,\"totalMarks\":50}"))
+                        .content("{\"title\":\"Empty Exam\",\"course\":\"CSE447\",\"durationMinutes\":30,\"questions\":[]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void instructorCanCreateExam() throws Exception {
+        String body = "{\"title\":\"Final Exam\",\"course\":\"CSE447\",\"durationMinutes\":60,\"questions\":[{\"text\":\"What is AOP?\",\"type\":\"SHORT_ANSWER\",\"options\":[],\"correctAnswer\":\"Aspect Oriented Programming\",\"points\":10}]}";
+        mockMvc.perform(post("/exams")
+                        .header("X-User-Role", "INSTRUCTOR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated());
     }
 

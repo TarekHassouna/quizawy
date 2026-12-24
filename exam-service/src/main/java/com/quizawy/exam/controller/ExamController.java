@@ -1,6 +1,7 @@
 package com.quizawy.exam.controller;
 
 import com.quizawy.exam.dto.AnswerKeyDTO;
+import com.quizawy.exam.dto.CreateExamRequest;
 import com.quizawy.exam.dto.ExamReportDTO;
 import com.quizawy.exam.dto.SanitizedQuestionDTO;
 import com.quizawy.exam.model.Exam;
@@ -33,8 +34,8 @@ public class ExamController {
     }
 
     @PostMapping
-    public ResponseEntity<Exam> createExam(@RequestBody Exam exam) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(examService.createExam(exam));
+    public ResponseEntity<Exam> createExam(@RequestBody CreateExamRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(examService.createExam(request));
     }
 
     @DeleteMapping("/{id}")
