@@ -24,7 +24,7 @@ public class TimeWindowAspect {
     @Before("execution(* com.quizawy.grading.controller.GradingController.submitExam(..)) && args(request, ..)")
     public void checkDeadline(SubmissionRequest request) {
         if (request == null || request.sessionId() == null) {
-            throw new IllegalArgumentException("Session ID is required");
+            throw new IllegalArgumentException("Please start an exam session before submitting.");
         }
         SessionValidityDTO validity;
         try {
@@ -33,10 +33,10 @@ public class TimeWindowAspect {
                     .retrieve()
                     .body(SessionValidityDTO.class);
         } catch (Exception ex) {
-            throw new ExamExpiredException("Unable to verify exam session " + request.sessionId());
+            throw new ExamExpiredException("Could not verify your exam session. Please try again.");
         }
         if (validity == null || !validity.valid()) {
-            throw new ExamExpiredException("Exam submission rejected: time window expired or session already closed");
+            throw new ExamExpiredException("Time is up! This exam can no longer be submitted.");
         }
     }
 }

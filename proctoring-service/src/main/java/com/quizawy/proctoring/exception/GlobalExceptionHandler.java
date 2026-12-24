@@ -25,6 +25,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDTO> handleGeneral(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorDTO(500, "Internal Server Error", ex.getMessage(), LocalDateTime.now()));
+                .body(new ErrorDTO(500, "Internal Server Error", "Something went wrong. Please try again.", LocalDateTime.now()));
     }
 }

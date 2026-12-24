@@ -41,15 +41,15 @@ public class ExamService {
 
     public Exam getExamById(Long examId) {
         return examRepository.findById(examId)
-                .orElseThrow(() -> new ResourceNotFoundException("Exam not found: " + examId));
+                .orElseThrow(() -> new ResourceNotFoundException("The requested exam was not found."));
     }
 
     public Exam createExam(Exam exam) {
         if (exam.getTitle() == null || exam.getTitle().isBlank()) {
-            throw new IllegalArgumentException("Exam title is required");
+            throw new IllegalArgumentException("Please enter an exam title.");
         }
         if (exam.getDurationMinutes() <= 0) {
-            throw new IllegalArgumentException("Exam duration must be positive");
+            throw new IllegalArgumentException("Exam duration must be at least 1 minute.");
         }
         return examRepository.save(exam);
     }
@@ -68,7 +68,7 @@ public class ExamService {
     public Question updateQuestion(Long examId, Long questionId, Question updated) {
         getExamById(examId);
         Question existing = questionRepository.findById(questionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Question not found: " + questionId));
+                .orElseThrow(() -> new ResourceNotFoundException("The requested question was not found."));
         existing.setText(updated.getText());
         existing.setType(updated.getType());
         existing.setOptions(updated.getOptions());
@@ -80,7 +80,7 @@ public class ExamService {
     public void deleteQuestion(Long examId, Long questionId) {
         getExamById(examId);
         if (!questionRepository.existsById(questionId)) {
-            throw new ResourceNotFoundException("Question not found: " + questionId);
+            throw new ResourceNotFoundException("The requested question was not found.");
         }
         questionRepository.deleteById(questionId);
     }

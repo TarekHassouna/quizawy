@@ -27,7 +27,7 @@ public class RoleSecurityAspect {
         HttpServletRequest request = attrs.getRequest();
         String role = request.getHeader("X-User-Role");
         if (role == null || !role.equalsIgnoreCase("INSTRUCTOR")) {
-            throw new ForbiddenAccessException("Access denied: INSTRUCTOR role required for " + jp.getSignature().getName());
+            throw new ForbiddenAccessException("You do not have permission to view proctoring logs.");
         }
     }
 }

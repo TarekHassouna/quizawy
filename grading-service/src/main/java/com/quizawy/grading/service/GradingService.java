@@ -84,6 +84,6 @@ public class GradingService {
 
     public GradeResult getGradeByStudentAndExam(Long studentId, Long examId) {
         return gradeResultRepository.findByStudentIdAndExamId(studentId, examId)
-                .orElseThrow(() -> new ResourceNotFoundException("No grade result found for student " + studentId + " on exam " + examId));
+                .orElseThrow(() -> new ResourceNotFoundException("No grade is available for this exam yet."));
     }
 }

@@ -35,7 +35,7 @@ public class ExamSessionService {
 
     public StartSessionResponse startSession(Long examId, Long studentId, String clientIp) {
         if (sessionRepository.findByStudentIdAndExamId(studentId, examId).isPresent()) {
-            throw new DuplicateSessionException("Duplicate exam attempt is not allowed for student " + studentId + " on exam " + examId);
+            throw new DuplicateSessionException("You have already taken this exam.");
         }
 
         ExamInfoDTO exam = examClient.get()
@@ -44,7 +44,7 @@ public class ExamSessionService {
                 .body(ExamInfoDTO.class);
 
         if (exam == null) {
-            throw new ResourceNotFoundException("Exam not found: " + examId);
+            throw new ResourceNotFoundException("This exam could not be found.");
         }
 
         List<Object> paper = examClient.get()
@@ -68,7 +68,7 @@ public class ExamSessionService {
 
     public ExamSession getSession(Long sessionId) {
         return sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Session not found: " + sessionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Your exam session could not be found."));
     }
 
     public SessionValidityDTO validateSession(Long sessionId) {

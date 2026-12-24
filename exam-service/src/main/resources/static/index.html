@@ -489,7 +489,7 @@
                     <div class="stat-value" style="font-size:18px;padding-top:6px;">Instructor</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">Proctoring &amp; AOP</div>
+                    <div class="stat-label">Proctoring</div>
                     <div class="stat-value" style="font-size:18px;padding-top:6px;color:#059669;">Active</div>
                 </div>
             </div>
@@ -598,7 +598,7 @@
                 </div>
 
                 <div id="proctorFeed" class="proctor-feed hidden">
-                    <strong>Live Proctoring Alerts (automatically logged via AOP):</strong>
+                    <strong>Proctoring Notices:</strong>
                     <ul id="proctorFeedList"></ul>
                 </div>
 
@@ -695,7 +695,7 @@
             const text = await res.text();
             const data = text ? JSON.parse(text) : null;
             if (!res.ok) {
-                throw new Error((data && data.message) ? data.message : ("HTTP " + res.status));
+                throw new Error((data && data.message) ? data.message : "Something went wrong. Please try again.");
             }
             return data;
         }
@@ -806,7 +806,7 @@
                 const created = await apiFetch(EXAM_API + "/exams", { method: "POST", body: JSON.stringify(payload) });
                 document.getElementById("exTitle").value = "";
                 document.getElementById("exCourse").value = "";
-                showMsg("Exam #" + created.examId + " created successfully.", "ok");
+                showMsg("Exam \"" + created.title + "\" created successfully.", "ok");
                 await loadInstructorExams();
             } catch (e) {
                 showMsg(e.message, "error");
@@ -976,8 +976,8 @@
                         currentClientIp = latestIp;
                         document.getElementById("ipBadge").className = "badge badge-amber";
                         document.getElementById("ipBadge").textContent = "IP Changed: " + latestIp;
-                        appendProctorAlert("Real IP changed from " + oldIp + " to " + latestIp + " - logged to Proctoring Service");
-                        showMsg("Real IP change detected: " + latestIp, "warn");
+                        appendProctorAlert("Network change detected (" + oldIp + " -> " + latestIp + "). This activity has been recorded.");
+                        showMsg("Notice: A network change was detected during your exam.", "warn");
                         apiFetch(SESSION_API + "/events/ip-change", {
                             method: "POST",
                             body: JSON.stringify({
@@ -1044,8 +1044,8 @@
             const badge = document.getElementById("tabBadge");
             badge.className = "badge badge-red";
             badge.textContent = "Tab Switches: " + tabSwitchCount;
-            appendProctorAlert("Tab switch detected (" + reason + ") - logged to Proctoring Service");
-            showMsg("Warning: Tab switch #" + tabSwitchCount + " detected and logged!", "warn");
+            appendProctorAlert("You left the exam window (" + reason + "). This activity has been recorded.");
+            showMsg("Warning: Leaving the exam tab is not allowed (warning #" + tabSwitchCount + ").", "warn");
 
             fetch(SESSION_API + "/events/tab-switch", {
                 method: "POST",
@@ -1101,7 +1101,7 @@
                 if (ipPollInterval) clearInterval(ipPollInterval);
                 activeSession = null;
                 document.getElementById("activeExamCard").classList.add("hidden");
-                showMsg("Submitted! Your automated score is " + grade.totalScore + " / " + grade.maxMarks, "ok");
+                showMsg("Exam submitted! Your score is " + grade.totalScore + " / " + grade.maxMarks + ".", "ok");
                 await loadMyGrades();
             } catch (e) {
                 showMsg(e.message, "error");
