@@ -41,6 +41,17 @@ public class DataSeeder implements CommandLineRunner {
             }
         });
 
+        for (Exam existingExam : examRepository.findAll()) {
+            List<Question> qs = questionRepository.findByExamId(existingExam.getExamId());
+            if (!qs.isEmpty()) {
+                double sum = qs.stream().mapToDouble(Question::getPoints).sum();
+                if (existingExam.getTotalMarks() != sum) {
+                    existingExam.setTotalMarks(sum);
+                    examRepository.save(existingExam);
+                }
+            }
+        }
+
         if (userRepository.count() == 0) {
             User instructor = userRepository.save(new User(
                     "Instructor Admin",

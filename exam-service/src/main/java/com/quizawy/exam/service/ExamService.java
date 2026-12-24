@@ -66,7 +66,9 @@ public class ExamService {
     public Question addQuestion(Long examId, Question question) {
         getExamById(examId);
         question.setExamId(examId);
-        return questionRepository.save(question);
+        Question saved = questionRepository.save(question);
+        recalculateTotalMarks(examId);
+        return saved;
     }
 
     public List<Question> getAllQuestionsForExam(Long examId) {
@@ -83,7 +85,9 @@ public class ExamService {
         existing.setOptions(updated.getOptions());
         existing.setCorrectAnswer(updated.getCorrectAnswer());
         existing.setPoints(updated.getPoints());
-        return questionRepository.save(existing);
+        Question saved = questionRepository.save(existing);
+        recalculateTotalMarks(examId);
+        return saved;
     }
 
     public void deleteQuestion(Long examId, Long questionId) {
@@ -92,6 +96,16 @@ public class ExamService {
             throw new ResourceNotFoundException("The requested question was not found.");
         }
         questionRepository.deleteById(questionId);
+        recalculateTotalMarks(examId);
+    }
+
+    public void recalculateTotalMarks(Long examId) {
+        Exam exam = getExamById(examId);
+        double sum = questionRepository.findByExamId(examId).stream()
+                .mapToDouble(Question::getPoints)
+                .sum();
+        exam.setTotalMarks(sum);
+        examRepository.save(exam);
     }
 
     public List<SanitizedQuestionDTO> getSanitizedPaper(Long examId) {

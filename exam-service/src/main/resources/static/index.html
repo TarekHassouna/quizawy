@@ -488,10 +488,6 @@
                     <div class="stat-label">Role Access</div>
                     <div class="stat-value" style="font-size:18px;padding-top:6px;">Instructor</div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-label">Proctoring</div>
-                    <div class="stat-value" style="font-size:18px;padding-top:6px;color:#059669;">Active</div>
-                </div>
             </div>
 
             <div class="card">
@@ -877,6 +873,7 @@
                 document.getElementById("qOptions").value = "";
                 document.getElementById("qAnswer").value = "";
                 showMsg("Question added.", "ok");
+                await loadInstructorExams();
                 await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Question Bank - ", ""));
             } catch (e) {
                 showMsg(e.message, "error");
@@ -887,6 +884,7 @@
             try {
                 await apiFetch(EXAM_API + "/exams/" + selectedExamId + "/questions/" + qId, { method: "DELETE" });
                 showMsg("Question removed.", "ok");
+                await loadInstructorExams();
                 await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Question Bank - ", ""));
             } catch (e) {
                 showMsg(e.message, "error");
