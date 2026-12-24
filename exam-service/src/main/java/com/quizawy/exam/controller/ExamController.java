@@ -1,6 +1,5 @@
 package com.quizawy.exam.controller;
 
-import com.quizawy.exam.aspect.InstructorOnly;
 import com.quizawy.exam.dto.AnswerKeyDTO;
 import com.quizawy.exam.dto.ExamReportDTO;
 import com.quizawy.exam.dto.SanitizedQuestionDTO;
@@ -34,31 +33,26 @@ public class ExamController {
     }
 
     @PostMapping
-    @InstructorOnly
     public ResponseEntity<Exam> createExam(@RequestBody Exam exam) {
         return ResponseEntity.status(HttpStatus.CREATED).body(examService.createExam(exam));
     }
 
     @GetMapping("/{id}/questions")
-    @InstructorOnly
     public List<Question> getQuestions(@PathVariable Long id) {
         return examService.getAllQuestionsForExam(id);
     }
 
     @PostMapping("/{id}/questions")
-    @InstructorOnly
     public ResponseEntity<Question> addQuestion(@PathVariable Long id, @RequestBody Question question) {
         return ResponseEntity.status(HttpStatus.CREATED).body(examService.addQuestion(id, question));
     }
 
     @PutMapping("/{examId}/questions/{questionId}")
-    @InstructorOnly
     public Question updateQuestion(@PathVariable Long examId, @PathVariable Long questionId, @RequestBody Question question) {
         return examService.updateQuestion(examId, questionId, question);
     }
 
     @DeleteMapping("/{examId}/questions/{questionId}")
-    @InstructorOnly
     public ResponseEntity<Void> deleteQuestion(@PathVariable Long examId, @PathVariable Long questionId) {
         examService.deleteQuestion(examId, questionId);
         return ResponseEntity.noContent().build();
@@ -75,7 +69,6 @@ public class ExamController {
     }
 
     @GetMapping("/{id}/report")
-    @InstructorOnly
     public ExamReportDTO getExamReport(@PathVariable Long id) {
         return examService.getExamReport(id);
     }

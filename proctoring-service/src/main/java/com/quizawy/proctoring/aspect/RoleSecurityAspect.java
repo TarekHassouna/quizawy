@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
+import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -13,7 +14,11 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Component
 public class RoleSecurityAspect {
 
-    @Before("@annotation(com.quizawy.proctoring.aspect.InstructorOnly)")
+    @Pointcut("execution(* com.quizawy.proctoring.controller.ProctoringController.getLogs*(..))")
+    public void instructorEndpoints() {
+    }
+
+    @Before("instructorEndpoints()")
     public void verifyRole(JoinPoint jp) {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (attrs == null) {

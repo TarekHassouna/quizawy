@@ -1,6 +1,5 @@
 package com.quizawy.proctoring.controller;
 
-import com.quizawy.proctoring.aspect.InstructorOnly;
 import com.quizawy.proctoring.dto.LogEventRequest;
 import com.quizawy.proctoring.model.ProctoringLog;
 import com.quizawy.proctoring.service.ProctoringLogService;
@@ -26,13 +25,11 @@ public class ProctoringController {
     }
 
     @GetMapping("/{examId}")
-    @InstructorOnly
     public List<ProctoringLog> getLogsByExam(@PathVariable Long examId) {
         return logService.getLogsByExam(examId);
     }
 
     @GetMapping("/student/{studentId}")
-    @InstructorOnly
     public List<ProctoringLog> getLogsByStudent(@PathVariable Long studentId) {
         return logService.getLogsByStudent(studentId);
     }

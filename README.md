@@ -17,7 +17,7 @@ Four independent Spring Boot REST services backed by **SQL Server**, communicati
 
 | Aspect | Advice | Join Point | Behavior |
 |---|---|---|---|
-| `RoleSecurityAspect` | `@Before` | `@InstructorOnly` methods | Enforces `INSTRUCTOR` role (returns HTTP 403 otherwise) |
+| `RoleSecurityAspect` | `@Before` | `execution(...)` on instructor endpoints | Enforces `INSTRUCTOR` role (returns HTTP 403 otherwise) |
 | `TimeWindowAspect` | `@Before` | `GradingController.submitExam(..)` | Verifies active session before deadline; throws `ExamExpiredException` |
 | `GradingProfilerAspect` | `@Around` | `GradingService.evaluate(..)` | Measures grading latency in ms and logs warning if > 500 ms |
 | `ProctoringAuditAspect` | `@AfterReturning` | Session & Grading endpoints | Automatically records session start, tab switch, IP change, and submission events |
