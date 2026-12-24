@@ -152,14 +152,6 @@
         button.success { background: #059669; color: #fff; }
         button.success:hover { background: #047857; }
         button.sm { padding: 6px 12px; font-size: 13px; }
-        .demo-pills {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 1px solid #e2e8f0;
-        }
         .toast {
             padding: 12px 16px;
             border-radius: 10px;
@@ -298,18 +290,13 @@
             <p class="subtitle">Online Exam Management &amp; Automated Grading</p>
             <div class="field" style="margin-bottom: 12px;">
                 <label for="email">Email</label>
-                <input id="email" type="email" value="instructor@quizawy.com" placeholder="you@quizawy.com">
+                <input id="email" type="email" placeholder="you@quizawy.com">
             </div>
             <div class="field" style="margin-bottom: 16px;">
                 <label for="password">Password</label>
-                <input id="password" type="password" value="instructor123" placeholder="Password">
+                <input id="password" type="password" placeholder="Password">
             </div>
             <button style="width:100%;" onclick="login()">Sign In</button>
-            <div class="demo-pills">
-                <button class="secondary sm" onclick="fillLogin('instructor@quizawy.com','instructor123')">Instructor</button>
-                <button class="secondary sm" onclick="fillLogin('student@quizawy.com','student123')">Student 1</button>
-                <button class="secondary sm" onclick="fillLogin('student2@quizawy.com','student123')">Student 2</button>
-            </div>
         </div>
 
         <div id="instructorView" class="hidden">
@@ -412,11 +399,7 @@
 
                 <div id="paperContainer"></div>
 
-                <div class="row" style="justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
-                    <div class="row" style="margin:0; align-items: center;">
-                        <input id="simIpInput" value="10.0.0.45" placeholder="New IPv4" style="width:140px; padding:7px 10px;">
-                        <button class="warn sm" onclick="simulateIpChange()">Simulate IP Change</button>
-                    </div>
+                <div class="row" style="justify-content: flex-end; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
                     <button class="success" onclick="submitExam()">Submit Exam</button>
                 </div>
             </div>
@@ -469,11 +452,6 @@
             if (!iso) return "-";
             const d = new Date(iso);
             return isNaN(d.getTime()) ? iso : d.toLocaleString();
-        }
-
-        function fillLogin(email, pass) {
-            document.getElementById("email").value = email;
-            document.getElementById("password").value = pass;
         }
 
         function toggleOptionsInput() {
@@ -765,7 +743,7 @@
                 document.getElementById("proctorFeed").classList.add("hidden");
                 document.getElementById("activeExamCard").classList.remove("hidden");
                 document.getElementById("activeExamTitle").textContent = title;
-                document.getElementById("sessionMeta").textContent = "Session #" + activeSession.sessionId + " | Switch tabs or windows to test live proctoring";
+                document.getElementById("sessionMeta").textContent = "Session #" + activeSession.sessionId + " | Live proctoring active";
                 document.getElementById("ipBadge").textContent = "IP: " + activeSession.clientIp;
                 document.getElementById("tabBadge").className = "badge badge-green";
                 document.getElementById("tabBadge").textContent = "Tab Switches: 0";
@@ -844,31 +822,6 @@
                 recordRealTabSwitch("left exam window");
             }
         });
-
-        async function simulateIpChange() {
-            if (!activeSession) return;
-            const newIp = document.getElementById("simIpInput").value.trim();
-            if (!newIp) return;
-            try {
-                await apiFetch(SESSION_API + "/events/ip-change", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        sessionId: activeSession.sessionId,
-                        examId: activeSession.examId,
-                        studentId: activeSession.studentId,
-                        ipAddress: newIp
-                    })
-                });
-                const oldIp = currentClientIp;
-                currentClientIp = newIp;
-                document.getElementById("ipBadge").className = "badge badge-amber";
-                document.getElementById("ipBadge").textContent = "IP Changed: " + newIp;
-                appendProctorAlert("IP address changed from " + oldIp + " to " + newIp + " - logged to Proctoring Service");
-                showMsg("IP change to " + newIp + " recorded!", "warn");
-            } catch (e) {
-                showMsg(e.message, "error");
-            }
-        }
 
         async function submitExam() {
             if (!activeSession) return;
