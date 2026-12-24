@@ -546,7 +546,10 @@
                         <label>Correct Answer</label>
                         <input id="qAnswer" placeholder="Exact correct answer">
                     </div>
-                    <button onclick="addQuestion()">Add Question</button>
+                    <div class="action-group">
+                        <button id="qSubmitBtn" onclick="saveQuestion()">Add Question</button>
+                        <button id="qCancelBtn" class="secondary hidden" onclick="cancelEditQuestion()">Cancel</button>
+                    </div>
                 </div>
                 <div id="questionList" class="table-wrap"></div>
             </div>
@@ -634,6 +637,8 @@
 
         let currentUser = null;
         let selectedExamId = null;
+        let editingQuestionId = null;
+        let currentExamQuestions = [];
         let activeReportExamId = null;
         let activeSession = null;
         let activePaper = [];
@@ -844,14 +849,16 @@
 
         async function openQuestions(examId, title) {
             selectedExamId = examId;
+            cancelEditQuestion();
             document.getElementById("questionManager").classList.remove("hidden");
             document.getElementById("qmTitle").textContent = "Question Bank - " + title;
             const questions = await apiFetch(EXAM_API + "/exams/" + examId + "/questions");
+            currentExamQuestions = questions;
             if (!questions.length) {
                 document.getElementById("questionList").innerHTML = "<div class='empty'>No questions added yet.</div>";
                 return;
             }
-            let html = "<table><tr><th>ID</th><th>Type</th><th>Question</th><th>Options</th><th>Answer Key</th><th>Points</th><th></th></tr>";
+            let html = "<table><tr><th>ID</th><th>Type</th><th>Question</th><th>Options</th><th>Answer Key</th><th>Points</th><th>Actions</th></tr>";
             for (const q of questions) {
                 html += `<tr>
                     <td>#${q.questionId}</td>
@@ -860,14 +867,46 @@
                     <td>${(q.options || []).join(", ") || "-"}</td>
                     <td><strong>${q.correctAnswer}</strong></td>
                     <td>${q.points}</td>
-                    <td><button class="danger" onclick="deleteQuestion(${q.questionId})">Delete</button></td>
+                    <td>
+                        <div class="action-group">
+                            <button class="secondary sm" onclick="startEditQuestion(${q.questionId})">Edit</button>
+                            <button class="danger" onclick="deleteQuestion(${q.questionId})">Delete</button>
+                        </div>
+                    </td>
                 </tr>`;
             }
             html += "</table>";
             document.getElementById("questionList").innerHTML = html;
         }
 
-        async function addQuestion() {
+        function startEditQuestion(qId) {
+            const q = currentExamQuestions.find(item => item.questionId === qId);
+            if (!q) return;
+            editingQuestionId = qId;
+            document.getElementById("qText").value = q.text || "";
+            document.getElementById("qType").value = q.type || "MCQ";
+            toggleOptionsInput();
+            document.getElementById("qPoints").value = q.points;
+            document.getElementById("qOptions").value = (q.options || []).join(", ");
+            document.getElementById("qAnswer").value = q.correctAnswer || "";
+            document.getElementById("qSubmitBtn").textContent = "Save Changes";
+            document.getElementById("qCancelBtn").classList.remove("hidden");
+            document.getElementById("qText").focus();
+        }
+
+        function cancelEditQuestion() {
+            editingQuestionId = null;
+            document.getElementById("qText").value = "";
+            document.getElementById("qType").value = "MCQ";
+            toggleOptionsInput();
+            document.getElementById("qPoints").value = 5;
+            document.getElementById("qOptions").value = "";
+            document.getElementById("qAnswer").value = "";
+            document.getElementById("qSubmitBtn").textContent = "Add Question";
+            document.getElementById("qCancelBtn").classList.add("hidden");
+        }
+
+        async function saveQuestion() {
             try {
                 const type = document.getElementById("qType").value;
                 const optsRaw = document.getElementById("qOptions").value.trim();
@@ -879,11 +918,20 @@
                     correctAnswer: document.getElementById("qAnswer").value.trim(),
                     points: Number(document.getElementById("qPoints").value)
                 };
-                await apiFetch(EXAM_API + "/exams/" + selectedExamId + "/questions", { method: "POST", body: JSON.stringify(payload) });
-                document.getElementById("qText").value = "";
-                document.getElementById("qOptions").value = "";
-                document.getElementById("qAnswer").value = "";
-                showMsg("Question added.", "ok");
+                if (editingQuestionId) {
+                    await apiFetch(EXAM_API + "/exams/" + selectedExamId + "/questions/" + editingQuestionId, {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    });
+                    showMsg("Question updated.", "ok");
+                } else {
+                    await apiFetch(EXAM_API + "/exams/" + selectedExamId + "/questions", {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+                    showMsg("Question added.", "ok");
+                }
+                cancelEditQuestion();
                 await loadInstructorExams();
                 await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Question Bank - ", ""));
             } catch (e) {
