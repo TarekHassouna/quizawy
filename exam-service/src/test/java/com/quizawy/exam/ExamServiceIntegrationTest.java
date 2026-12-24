@@ -58,4 +58,18 @@ class ExamServiceIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("correctAnswer"))));
     }
+
+    @Test
+    void registersNewUserAndBlocksDuplicateEmail() throws Exception {
+        String body = "{\"name\":\"Marwan Draz\",\"email\":\"marwan@quizawy.com\",\"password\":\"secret123\",\"role\":\"STUDENT\"}";
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
 }

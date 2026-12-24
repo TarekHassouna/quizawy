@@ -2,7 +2,10 @@ package com.quizawy.exam.controller;
 
 import com.quizawy.exam.dto.LoginRequest;
 import com.quizawy.exam.dto.LoginResponse;
+import com.quizawy.exam.dto.RegisterRequest;
 import com.quizawy.exam.service.AuthService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,5 +22,10 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest request) {
         return authService.authenticate(request);
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<LoginResponse> register(@RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 }
