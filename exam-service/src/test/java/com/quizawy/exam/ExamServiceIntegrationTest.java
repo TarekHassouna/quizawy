@@ -1,0 +1,59 @@
+package com.quizawy.exam;
+
+import com.quizawy.exam.controller.ExamController;
+import org.junit.jupiter.api.Test;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ExamServiceIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ExamController examController;
+
+    @Test
+    void roleSecurityAspectProxyIsApplied() {
+        assertTrue(AopUtils.isAopProxy(examController));
+    }
+
+    @Test
+    void studentCannotCreateExam() throws Exception {
+        mockMvc.perform(post("/exams")
+                        .header("X-User-Role", "STUDENT")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Unauthorized Exam\",\"course\":\"CSE447\",\"durationMinutes\":10,\"totalMarks\":10}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void instructorCanCreateExam() throws Exception {
+        mockMvc.perform(post("/exams")
+                        .header("X-User-Role", "INSTRUCTOR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Final Exam\",\"course\":\"CSE447\",\"durationMinutes\":60,\"totalMarks\":50}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void sanitizedPaperDoesNotExposeCorrectAnswer() throws Exception {
+        mockMvc.perform(get("/exams/1/paper"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("correctAnswer"))));
+    }
+}
