@@ -1,3 +1,7 @@
+param(
+    [switch]$H2
+)
+
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $jdk = Get-ChildItem "$env:USERPROFILE\.tools\jdk17" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($jdk) {
@@ -18,6 +22,10 @@ foreach ($svc in $services) {
         Pop-Location
         $jar = Get-ChildItem "$root\$svc\target\$svc-*.jar" | Where-Object { $_.Name -notlike "*.original" } | Select-Object -First 1
     }
-    Start-Process -FilePath "java" -ArgumentList "-jar", "`"$($jar.FullName)`"" -WindowStyle Normal
+    $argsList = @("-jar", "`"$($jar.FullName)`"")
+    if ($H2) {
+        $argsList += "--spring.profiles.active=h2"
+    }
+    Start-Process -FilePath "java" -ArgumentList $argsList -WindowStyle Normal
 }
 Write-Output "Started all 4 Quizawy services. Open http://localhost:8081"

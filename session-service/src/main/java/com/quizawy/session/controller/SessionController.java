@@ -7,6 +7,7 @@ import com.quizawy.session.dto.StartSessionRequest;
 import com.quizawy.session.dto.StartSessionResponse;
 import com.quizawy.session.model.ExamSession;
 import com.quizawy.session.service.ExamSessionService;
+import com.quizawy.session.util.IpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,7 @@ public class SessionController {
 
     @PostMapping("/sessions/start")
     public ResponseEntity<StartSessionResponse> startSession(@RequestBody StartSessionRequest request, HttpServletRequest httpRequest) {
-        String ip = httpRequest.getRemoteAddr();
+        String ip = IpResolver.resolve(httpRequest);
         StartSessionResponse response = sessionService.startSession(request.examId(), request.studentId(), ip);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -46,11 +47,11 @@ public class SessionController {
 
     @PostMapping("/events/tab-switch")
     public ProctoringEventDTO tabSwitch(@RequestBody EventRequest request, HttpServletRequest httpRequest) {
-        return sessionService.buildTabSwitchEvent(request, httpRequest.getRemoteAddr());
+        return sessionService.buildTabSwitchEvent(request, IpResolver.resolve(httpRequest));
     }
 
     @PostMapping("/events/ip-change")
     public ProctoringEventDTO ipChange(@RequestBody EventRequest request, HttpServletRequest httpRequest) {
-        return sessionService.buildIpChangeEvent(request, httpRequest.getRemoteAddr());
+        return sessionService.buildIpChangeEvent(request, IpResolver.resolve(httpRequest));
     }
 }

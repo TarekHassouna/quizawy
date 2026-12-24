@@ -4,7 +4,7 @@ CSE447: Aspect and Service Oriented Programming (Ain Shams University)
 
 ## Architecture
 
-Four independent Spring Boot REST services communicating over HTTP/JSON via `RestClient`:
+Four independent Spring Boot REST services backed by **SQL Server**, communicating over HTTP/JSON via `RestClient`:
 
 | Service | Port | Owned Entities |
 |---|---|---|
@@ -23,34 +23,24 @@ Four independent Spring Boot REST services communicating over HTTP/JSON via `Res
 | `ProctoringAuditAspect` | `@AfterReturning` | Session & Grading endpoints | Automatically records session start, tab switch, IP change, and submission events |
 | `GlobalExceptionAspect` | `@AfterThrowing` | Service & Controller methods | Logs domain exceptions cleanly alongside structured JSON `ErrorDTO` responses |
 
+## SQL Server Setup (One-Time)
+
+1. Open **SQL Server Management Studio (SSMS)** and run `setup-sqlserver.sql` (creates database `quizawy` and login `quizawy` / `Quizawy123!`).
+2. Open **SQL Server Configuration Manager** -> **SQL Server Network Configuration** -> **Protocols** -> enable **TCP/IP**, set **IPAll -> TCP Port = 1433**, and restart the SQL Server service.
+3. Verify in PowerShell: `Test-NetConnection localhost -Port 1433` should show `TcpTestSucceeded : True`.
+
+All 4 services connect automatically to `jdbc:sqlserver://localhost:1433;databaseName=quizawy;encrypt=false;trustServerCertificate=true` using `quizawy` / `Quizawy123!` (overridable via `DB_USERNAME` and `DB_PASSWORD` environment variables).
+
 ## Quick Start
 
 ```bash
 mvn clean package
 ```
 
-Run each service in a separate terminal (or run `.\start-all.ps1` on Windows):
-
-```bash
-java -jar exam-service/target/exam-service-1.0.0.jar
-java -jar session-service/target/session-service-1.0.0.jar
-java -jar grading-service/target/grading-service-1.0.0.jar
-java -jar proctoring-service/target/proctoring-service-1.0.0.jar
-```
-
-Open `http://localhost:8081` in your browser.
+Run each service in IntelliJ (`*ServiceApplication`) or via `.\start-all.ps1` on Windows, then open **http://localhost:8081**.
 
 ### Demo Accounts
 
 - Instructor: `instructor@quizawy.com` / `instructor123`
 - Student 1: `student@quizawy.com` / `student123`
 - Student 2: `student2@quizawy.com` / `student123`
-
-### Switching Database (H2 / MySQL / SQL Server)
-
-Runs with H2 out of the box. To use MySQL or SQL Server, pass the Spring profile:
-
-```bash
-java -jar exam-service/target/exam-service-1.0.0.jar --spring.profiles.active=mysql
-java -jar exam-service/target/exam-service-1.0.0.jar --spring.profiles.active=sqlserver
-```

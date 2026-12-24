@@ -3,119 +3,431 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quizawy - Online Exam System</title>
+    <title>Quizawy - Online Exam &amp; Grading</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; background: #f5f7fa; color: #222; }
-        h1, h2, h3 { margin-top: 0; }
-        .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-        input, select, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-        button { padding: 8px 14px; border: none; border-radius: 4px; background: #1d4ed8; color: #fff; cursor: pointer; font-size: 14px; }
-        button.secondary { background: #475569; }
-        button.danger { background: #dc2626; }
-        button:disabled { background: #94a3b8; cursor: not-allowed; }
-        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
-        th { background: #f1f5f9; }
-        .hidden { display: none; }
-        .msg { padding: 10px; border-radius: 4px; margin-bottom: 12px; }
-        .msg.error { background: #fee2e2; color: #991b1b; }
-        .msg.ok { background: #dcfce7; color: #166534; }
-        .timer { font-size: 18px; font-weight: bold; color: #b91c1c; }
-        .q-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #f8fafc; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            line-height: 1.5;
+        }
+        .navbar {
+            background: #0f172a;
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #38bdf8;
+        }
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .user-chip {
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .role-tag {
+            background: #38bdf8;
+            color: #0f172a;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .container {
+            max-width: 1040px;
+            margin: 28px auto;
+            padding: 0 20px 48px;
+        }
+        .card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+        .login-card {
+            max-width: 440px;
+            margin: 56px auto;
+            padding: 32px;
+        }
+        h2 {
+            margin: 0 0 14px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        h3 {
+            margin: 18px 0 10px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 140px;
+        }
+        .field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-bottom: 12px;
+        }
+        input, select {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        input:focus, select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.05s;
+        }
+        button:hover { background: #1d4ed8; }
+        button:active { transform: translateY(1px); }
+        button.secondary { background: #e2e8f0; color: #1e293b; }
+        button.secondary:hover { background: #cbd5e1; }
+        button.outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; }
+        button.outline:hover { background: rgba(255,255,255,0.1); }
+        button.danger { background: #fee2e2; color: #b91c1c; padding: 6px 12px; font-size: 13px; }
+        button.danger:hover { background: #fecaca; }
+        button.warn { background: #f59e0b; color: #fff; }
+        button.warn:hover { background: #d97706; }
+        button.success { background: #059669; color: #fff; }
+        button.success:hover { background: #047857; }
+        button.sm { padding: 6px 12px; font-size: 13px; }
+        .demo-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .toast {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .toast.ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .toast.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .toast.warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+        th, td {
+            padding: 11px 12px;
+            text-align: left;
+            font-size: 14px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #64748b;
+            background: #f8fafc;
+        }
+        tr:hover td { background: #f8fafc; }
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-gray { background: #f1f5f9; color: #475569; }
+        .exam-bar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .pill-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .timer-pill {
+            background: #1e293b;
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 14px;
+            font-variant-numeric: tabular-nums;
+        }
+        .q-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 14px;
+            background: #f8fafc;
+        }
+        .q-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .opt-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            margin-top: 6px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .opt-label:hover { border-color: #93c5fd; background: #eff6ff; }
+        .proctor-feed {
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #9a3412;
+        }
+        .proctor-feed ul { margin: 6px 0 0; padding-left: 18px; }
+        .empty { color: #64748b; font-size: 14px; padding: 12px 0; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
-    <h1>Quizawy - Online Exam &amp; Automated Grading</h1>
-    <div id="statusMsg" class="msg hidden"></div>
-
-    <div id="loginView" class="card">
-        <h2>Login</h2>
-        <div class="row">
-            <input id="email" type="email" value="instructor@quizawy.com" placeholder="Email">
-            <input id="password" type="password" value="instructor123" placeholder="Password">
-            <button onclick="login()">Sign In</button>
+    <div class="navbar">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span>Quizawy</span>
         </div>
-        <div class="row">
-            <button class="secondary" onclick="fillLogin('instructor@quizawy.com','instructor123')">Demo Instructor</button>
-            <button class="secondary" onclick="fillLogin('student@quizawy.com','student123')">Demo Student 1</button>
-            <button class="secondary" onclick="fillLogin('student2@quizawy.com','student123')">Demo Student 2</button>
+        <div id="navRight" class="nav-right hidden">
+            <div class="user-chip">
+                <span id="userName"></span>
+                <span id="userRole" class="role-tag"></span>
+            </div>
+            <button class="outline" onclick="logout()">Logout</button>
         </div>
     </div>
 
-    <div id="appHeader" class="card hidden">
-        <div class="row" style="justify-content: space-between;">
-            <span id="userBanner"></span>
-            <button class="secondary" onclick="logout()">Logout</button>
-        </div>
-    </div>
+    <div class="container">
+        <div id="statusMsg" class="toast hidden"></div>
 
-    <div id="instructorView" class="hidden">
-        <div class="card">
-            <h2>Create Exam</h2>
-            <div class="row">
-                <input id="exTitle" placeholder="Exam Title">
-                <input id="exCourse" placeholder="Course Name">
-                <input id="exDuration" type="number" value="15" placeholder="Duration (min)" style="width:120px;">
-                <input id="exMarks" type="number" value="20" placeholder="Total Marks" style="width:120px;">
-                <button onclick="createExam()">Create Exam</button>
+        <div id="loginView" class="card login-card">
+            <h2>Sign in to Quizawy</h2>
+            <p class="subtitle">Online Exam Management &amp; Automated Grading</p>
+            <div class="field" style="margin-bottom: 12px;">
+                <label for="email">Email</label>
+                <input id="email" type="email" value="instructor@quizawy.com" placeholder="you@quizawy.com">
+            </div>
+            <div class="field" style="margin-bottom: 16px;">
+                <label for="password">Password</label>
+                <input id="password" type="password" value="instructor123" placeholder="Password">
+            </div>
+            <button style="width:100%;" onclick="login()">Sign In</button>
+            <div class="demo-pills">
+                <button class="secondary sm" onclick="fillLogin('instructor@quizawy.com','instructor123')">Instructor</button>
+                <button class="secondary sm" onclick="fillLogin('student@quizawy.com','student123')">Student 1</button>
+                <button class="secondary sm" onclick="fillLogin('student2@quizawy.com','student123')">Student 2</button>
             </div>
         </div>
 
-        <div class="card">
-            <h2>Exams</h2>
-            <div id="instructorExams"></div>
-        </div>
-
-        <div id="questionManager" class="card hidden">
-            <h2 id="qmTitle">Questions</h2>
-            <div class="row">
-                <input id="qText" placeholder="Question text" style="flex:1;">
-                <select id="qType">
-                    <option value="MCQ">MCQ</option>
-                    <option value="SHORT_ANSWER">SHORT_ANSWER</option>
-                </select>
-                <input id="qPoints" type="number" value="5" style="width:90px;">
+        <div id="instructorView" class="hidden">
+            <div class="card">
+                <h2>Create New Exam</h2>
+                <div class="row">
+                    <div class="field">
+                        <label>Title</label>
+                        <input id="exTitle" placeholder="e.g. CSE447 Quiz 2">
+                    </div>
+                    <div class="field">
+                        <label>Course</label>
+                        <input id="exCourse" placeholder="e.g. CSE447">
+                    </div>
+                    <div class="field" style="max-width: 130px;">
+                        <label>Duration (min)</label>
+                        <input id="exDuration" type="number" value="15" min="1">
+                    </div>
+                    <div class="field" style="max-width: 130px;">
+                        <label>Total Marks</label>
+                        <input id="exMarks" type="number" value="20" min="1">
+                    </div>
+                    <button onclick="createExam()">Create Exam</button>
+                </div>
             </div>
-            <div class="row">
-                <input id="qOptions" placeholder="Options comma-separated (for MCQ)" style="flex:1;">
-                <input id="qAnswer" placeholder="Correct Answer" style="flex:1;">
-                <button onclick="addQuestion()">Add Question</button>
+
+            <div class="card">
+                <h2>Exams</h2>
+                <div id="instructorExams"></div>
             </div>
-            <div id="questionList"></div>
-        </div>
 
-        <div id="reportPanel" class="card hidden">
-            <h2 id="reportTitle">Exam Report</h2>
-            <h3>Student Grades</h3>
-            <div id="reportGrades"></div>
-            <h3 style="margin-top:16px;">Proctoring Logs</h3>
-            <div id="reportLogs"></div>
-        </div>
-    </div>
-
-    <div id="studentView" class="hidden">
-        <div class="card">
-            <h2>Available Exams</h2>
-            <div id="studentExams"></div>
-        </div>
-
-        <div id="activeExamCard" class="card hidden">
-            <div class="row" style="justify-content: space-between;">
-                <h2 id="activeExamTitle">Active Exam</h2>
-                <span id="timerDisplay" class="timer"></span>
+            <div id="questionManager" class="card hidden">
+                <h2 id="qmTitle">Question Bank</h2>
+                <div class="row">
+                    <div class="field" style="flex: 2;">
+                        <label>Question Text</label>
+                        <input id="qText" placeholder="Enter question text">
+                    </div>
+                    <div class="field" style="max-width: 160px;">
+                        <label>Type</label>
+                        <select id="qType" onchange="toggleOptionsInput()">
+                            <option value="MCQ">MCQ</option>
+                            <option value="SHORT_ANSWER">SHORT_ANSWER</option>
+                        </select>
+                    </div>
+                    <div class="field" style="max-width: 100px;">
+                        <label>Points</label>
+                        <input id="qPoints" type="number" value="5" min="1">
+                    </div>
+                </div>
+                <div class="row">
+                    <div id="optionsField" class="field">
+                        <label>Options (comma-separated)</label>
+                        <input id="qOptions" placeholder="Option A, Option B, Option C, Option D">
+                    </div>
+                    <div class="field">
+                        <label>Correct Answer</label>
+                        <input id="qAnswer" placeholder="Exact correct answer">
+                    </div>
+                    <button onclick="addQuestion()">Add Question</button>
+                </div>
+                <div id="questionList"></div>
             </div>
-            <div class="row">
-                <button class="secondary" onclick="sendTabSwitch()">Simulate Tab Switch</button>
-                <button onclick="submitExam()">Submit Exam</button>
+
+            <div id="reportPanel" class="card hidden">
+                <div class="row" style="justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <h2 id="reportTitle" style="margin:0;">Exam Report</h2>
+                    <button class="secondary sm" onclick="viewReport(activeReportExamId)">Refresh Report</button>
+                </div>
+                <h3>Student Grades</h3>
+                <div id="reportGrades"></div>
+                <h3>Proctoring Audit Logs</h3>
+                <div id="reportLogs"></div>
             </div>
-            <div id="paperContainer"></div>
         </div>
 
-        <div class="card">
-            <h2>My Grades</h2>
-            <button class="secondary" onclick="loadMyGrades()">Refresh Grades</button>
-            <div id="myGrades"></div>
+        <div id="studentView" class="hidden">
+            <div class="card">
+                <h2>Available Exams</h2>
+                <div id="studentExams"></div>
+            </div>
+
+            <div id="activeExamCard" class="card hidden">
+                <div class="exam-bar">
+                    <div>
+                        <strong id="activeExamTitle" style="font-size:16px;"></strong>
+                        <div style="font-size:12px;color:#64748b;" id="sessionMeta"></div>
+                    </div>
+                    <div class="pill-group">
+                        <span id="ipBadge" class="badge badge-blue"></span>
+                        <span id="tabBadge" class="badge badge-green">Tab Switches: 0</span>
+                        <span id="timerDisplay" class="timer-pill">--:--</span>
+                    </div>
+                </div>
+
+                <div id="proctorFeed" class="proctor-feed hidden">
+                    <strong>Live Proctoring Alerts (automatically logged via AOP):</strong>
+                    <ul id="proctorFeedList"></ul>
+                </div>
+
+                <div id="paperContainer"></div>
+
+                <div class="row" style="justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
+                    <div class="row" style="margin:0; align-items: center;">
+                        <input id="simIpInput" value="10.0.0.45" placeholder="New IPv4" style="width:140px; padding:7px 10px;">
+                        <button class="warn sm" onclick="simulateIpChange()">Simulate IP Change</button>
+                    </div>
+                    <button class="success" onclick="submitExam()">Submit Exam</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="row" style="justify-content: space-between; align-items: center;">
+                    <h2 style="margin:0;">My Grades</h2>
+                    <button class="secondary sm" onclick="loadMyGrades()">Refresh</button>
+                </div>
+                <div id="myGrades"></div>
+            </div>
         </div>
     </div>
 
@@ -126,14 +438,24 @@
 
         let currentUser = null;
         let selectedExamId = null;
+        let activeReportExamId = null;
         let activeSession = null;
         let activePaper = [];
         let timerInterval = null;
+        let tabSwitchCount = 0;
+        let lastTabSwitchMs = 0;
+        let currentClientIp = "";
 
-        function showMsg(text, isError) {
+        function showMsg(text, type) {
             const el = document.getElementById("statusMsg");
             el.textContent = text;
-            el.className = "msg " + (isError ? "error" : "ok");
+            el.className = "toast " + (type || "ok");
+        }
+
+        function formatTime(iso) {
+            if (!iso) return "-";
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? iso : d.toLocaleString();
         }
 
         function fillLogin(email, pass) {
@@ -141,10 +463,18 @@
             document.getElementById("password").value = pass;
         }
 
+        function toggleOptionsInput() {
+            const isMcq = document.getElementById("qType").value === "MCQ";
+            document.getElementById("optionsField").classList.toggle("hidden", !isMcq);
+        }
+
         async function apiFetch(url, options = {}) {
             const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
             if (currentUser) {
                 headers["X-User-Role"] = currentUser.role;
+            }
+            if (currentClientIp) {
+                headers["X-Client-IP"] = currentClientIp;
             }
             const res = await fetch(url, Object.assign({}, options, { headers }));
             const text = await res.text();
@@ -157,16 +487,18 @@
 
         async function login() {
             try {
-                const email = document.getElementById("email").value;
+                const email = document.getElementById("email").value.trim();
                 const password = document.getElementById("password").value;
                 currentUser = await apiFetch(EXAM_API + "/auth/login", {
                     method: "POST",
                     body: JSON.stringify({ email, password })
                 });
                 document.getElementById("loginView").classList.add("hidden");
-                document.getElementById("appHeader").classList.remove("hidden");
-                document.getElementById("userBanner").textContent = currentUser.name + " (" + currentUser.role + ")";
-                showMsg("Logged in as " + currentUser.name, false);
+                document.getElementById("navRight").classList.remove("hidden");
+                document.getElementById("userName").textContent = currentUser.name;
+                document.getElementById("userRole").textContent = currentUser.role;
+                showMsg("Welcome, " + currentUser.name, "ok");
+
                 if (currentUser.role === "INSTRUCTOR") {
                     document.getElementById("instructorView").classList.remove("hidden");
                     document.getElementById("studentView").classList.add("hidden");
@@ -178,16 +510,18 @@
                     await loadMyGrades();
                 }
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
         }
 
         function logout() {
             currentUser = null;
             activeSession = null;
+            currentClientIp = "";
+            tabSwitchCount = 0;
             if (timerInterval) clearInterval(timerInterval);
             document.getElementById("loginView").classList.remove("hidden");
-            document.getElementById("appHeader").classList.add("hidden");
+            document.getElementById("navRight").classList.add("hidden");
             document.getElementById("instructorView").classList.add("hidden");
             document.getElementById("studentView").classList.add("hidden");
             document.getElementById("activeExamCard").classList.add("hidden");
@@ -196,17 +530,21 @@
 
         async function loadInstructorExams() {
             const exams = await apiFetch(EXAM_API + "/exams");
+            if (!exams.length) {
+                document.getElementById("instructorExams").innerHTML = "<div class='empty'>No exams created yet.</div>";
+                return;
+            }
             let html = "<table><tr><th>ID</th><th>Title</th><th>Course</th><th>Duration</th><th>Marks</th><th>Actions</th></tr>";
             for (const ex of exams) {
                 html += `<tr>
-                    <td>${ex.examId}</td>
-                    <td>${ex.title}</td>
+                    <td>#${ex.examId}</td>
+                    <td><strong>${ex.title}</strong></td>
                     <td>${ex.course}</td>
-                    <td>${ex.durationMinutes} min</td>
+                    <td><span class="badge badge-gray">${ex.durationMinutes} min</span></td>
                     <td>${ex.totalMarks}</td>
-                    <td>
-                        <button class="secondary" onclick="openQuestions(${ex.examId}, '${ex.title.replace(/'/g, "")}')">Questions</button>
-                        <button onclick="viewReport(${ex.examId})">Report &amp; Logs</button>
+                    <td style="display:flex;gap:8px;">
+                        <button class="secondary sm" onclick="openQuestions(${ex.examId}, '${ex.title.replace(/'/g, "")}')">Questions</button>
+                        <button class="sm" onclick="viewReport(${ex.examId})">Report &amp; Logs</button>
                     </td>
                 </tr>`;
             }
@@ -217,33 +555,39 @@
         async function createExam() {
             try {
                 const payload = {
-                    title: document.getElementById("exTitle").value,
-                    course: document.getElementById("exCourse").value,
+                    title: document.getElementById("exTitle").value.trim(),
+                    course: document.getElementById("exCourse").value.trim(),
                     durationMinutes: Number(document.getElementById("exDuration").value),
                     totalMarks: Number(document.getElementById("exMarks").value),
                     instructorId: currentUser.userId
                 };
                 const created = await apiFetch(EXAM_API + "/exams", { method: "POST", body: JSON.stringify(payload) });
-                showMsg("Created exam #" + created.examId, false);
+                document.getElementById("exTitle").value = "";
+                document.getElementById("exCourse").value = "";
+                showMsg("Exam #" + created.examId + " created successfully.", "ok");
                 await loadInstructorExams();
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
         }
 
         async function openQuestions(examId, title) {
             selectedExamId = examId;
             document.getElementById("questionManager").classList.remove("hidden");
-            document.getElementById("qmTitle").textContent = "Questions for: " + title;
+            document.getElementById("qmTitle").textContent = "Question Bank - " + title;
             const questions = await apiFetch(EXAM_API + "/exams/" + examId + "/questions");
-            let html = "<table><tr><th>ID</th><th>Type</th><th>Text</th><th>Options</th><th>Answer</th><th>Points</th><th></th></tr>";
+            if (!questions.length) {
+                document.getElementById("questionList").innerHTML = "<div class='empty'>No questions added yet.</div>";
+                return;
+            }
+            let html = "<table><tr><th>ID</th><th>Type</th><th>Question</th><th>Options</th><th>Answer Key</th><th>Points</th><th></th></tr>";
             for (const q of questions) {
                 html += `<tr>
-                    <td>${q.questionId}</td>
-                    <td>${q.type}</td>
+                    <td>#${q.questionId}</td>
+                    <td><span class="badge badge-blue">${q.type}</span></td>
                     <td>${q.text}</td>
-                    <td>${(q.options || []).join(", ")}</td>
-                    <td>${q.correctAnswer}</td>
+                    <td>${(q.options || []).join(", ") || "-"}</td>
+                    <td><strong>${q.correctAnswer}</strong></td>
                     <td>${q.points}</td>
                     <td><button class="danger" onclick="deleteQuestion(${q.questionId})">Delete</button></td>
                 </tr>`;
@@ -254,143 +598,240 @@
 
         async function addQuestion() {
             try {
+                const type = document.getElementById("qType").value;
                 const optsRaw = document.getElementById("qOptions").value.trim();
-                const options = optsRaw ? optsRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+                const options = (type === "MCQ" && optsRaw) ? optsRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
                 const payload = {
-                    text: document.getElementById("qText").value,
-                    type: document.getElementById("qType").value,
+                    text: document.getElementById("qText").value.trim(),
+                    type: type,
                     options: options,
-                    correctAnswer: document.getElementById("qAnswer").value,
+                    correctAnswer: document.getElementById("qAnswer").value.trim(),
                     points: Number(document.getElementById("qPoints").value)
                 };
                 await apiFetch(EXAM_API + "/exams/" + selectedExamId + "/questions", { method: "POST", body: JSON.stringify(payload) });
-                showMsg("Question added", false);
-                await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Questions for: ", ""));
+                document.getElementById("qText").value = "";
+                document.getElementById("qOptions").value = "";
+                document.getElementById("qAnswer").value = "";
+                showMsg("Question added.", "ok");
+                await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Question Bank - ", ""));
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
         }
 
         async function deleteQuestion(qId) {
             try {
                 await apiFetch(EXAM_API + "/exams/" + selectedExamId + "/questions/" + qId, { method: "DELETE" });
-                showMsg("Question deleted", false);
-                await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Questions for: ", ""));
+                showMsg("Question removed.", "ok");
+                await openQuestions(selectedExamId, document.getElementById("qmTitle").textContent.replace("Question Bank - ", ""));
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
+        }
+
+        function eventBadge(type) {
+            if (type === "TAB_SWITCH") return `<span class="badge badge-red">${type}</span>`;
+            if (type === "IP_CHANGE") return `<span class="badge badge-amber">${type}</span>`;
+            if (type === "SUBMISSION") return `<span class="badge badge-green">${type}</span>`;
+            return `<span class="badge badge-blue">${type}</span>`;
         }
 
         async function viewReport(examId) {
             try {
+                activeReportExamId = examId;
                 const report = await apiFetch(EXAM_API + "/exams/" + examId + "/report");
                 document.getElementById("reportPanel").classList.remove("hidden");
-                document.getElementById("reportTitle").textContent = "Report: " + report.exam.title;
+                document.getElementById("reportTitle").textContent = "Exam Report - " + report.exam.title;
 
                 if (!report.grades.length) {
-                    document.getElementById("reportGrades").innerHTML = "<p>No grades submitted yet.</p>";
+                    document.getElementById("reportGrades").innerHTML = "<div class='empty'>No student submissions yet.</div>";
                 } else {
-                    let gHtml = "<table><tr><th>Student ID</th><th>Session ID</th><th>Score</th><th>Max Marks</th><th>Submitted At</th></tr>";
+                    let gHtml = "<table><tr><th>Student ID</th><th>Session ID</th><th>Score</th><th>Submitted At</th></tr>";
                     for (const g of report.grades) {
-                        gHtml += `<tr><td>${g.studentId}</td><td>${g.sessionId}</td><td>${g.totalScore}</td><td>${g.maxMarks}</td><td>${g.submittedAt}</td></tr>`;
+                        const pct = g.maxMarks > 0 ? Math.round((g.totalScore / g.maxMarks) * 100) : 0;
+                        gHtml += `<tr>
+                            <td>Student #${g.studentId}</td>
+                            <td>Session #${g.sessionId}</td>
+                            <td><span class="badge badge-green">${g.totalScore} / ${g.maxMarks} (${pct}%)</span></td>
+                            <td>${formatTime(g.submittedAt)}</td>
+                        </tr>`;
                     }
                     gHtml += "</table>";
                     document.getElementById("reportGrades").innerHTML = gHtml;
                 }
 
                 if (!report.proctoringLogs.length) {
-                    document.getElementById("reportLogs").innerHTML = "<p>No proctoring events recorded.</p>";
+                    document.getElementById("reportLogs").innerHTML = "<div class='empty'>No proctoring events recorded.</div>";
                 } else {
-                    let lHtml = "<table><tr><th>Student ID</th><th>Session ID</th><th>Event</th><th>IP Address</th><th>Timestamp</th></tr>";
+                    let lHtml = "<table><tr><th>Student ID</th><th>Session</th><th>Event</th><th>IP Address</th><th>Server Timestamp</th></tr>";
                     for (const l of report.proctoringLogs) {
-                        lHtml += `<tr><td>${l.studentId}</td><td>${l.sessionId}</td><td>${l.eventType}</td><td>${l.ipAddress}</td><td>${l.timestamp}</td></tr>`;
+                        lHtml += `<tr>
+                            <td>Student #${l.studentId}</td>
+                            <td>#${l.sessionId}</td>
+                            <td>${eventBadge(l.eventType)}</td>
+                            <td><code>${l.ipAddress}</code></td>
+                            <td>${formatTime(l.timestamp)}</td>
+                        </tr>`;
                     }
                     lHtml += "</table>";
                     document.getElementById("reportLogs").innerHTML = lHtml;
                 }
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
         }
 
         async function loadStudentExams() {
             const exams = await apiFetch(EXAM_API + "/exams");
+            if (!exams.length) {
+                document.getElementById("studentExams").innerHTML = "<div class='empty'>No exams available.</div>";
+                return;
+            }
             let html = "<table><tr><th>ID</th><th>Title</th><th>Course</th><th>Duration</th><th>Marks</th><th></th></tr>";
             for (const ex of exams) {
                 html += `<tr>
-                    <td>${ex.examId}</td>
-                    <td>${ex.title}</td>
+                    <td>#${ex.examId}</td>
+                    <td><strong>${ex.title}</strong></td>
                     <td>${ex.course}</td>
-                    <td>${ex.durationMinutes} min</td>
+                    <td><span class="badge badge-gray">${ex.durationMinutes} min</span></td>
                     <td>${ex.totalMarks}</td>
-                    <td><button onclick="startExam(${ex.examId}, '${ex.title.replace(/'/g, "")}')">Start Exam</button></td>
+                    <td><button class="sm" onclick="startExam(${ex.examId}, '${ex.title.replace(/'/g, "")}')">Start Exam</button></td>
                 </tr>`;
             }
             html += "</table>";
             document.getElementById("studentExams").innerHTML = html;
         }
 
+        function appendProctorAlert(text) {
+            const feed = document.getElementById("proctorFeed");
+            const list = document.getElementById("proctorFeedList");
+            feed.classList.remove("hidden");
+            const li = document.createElement("li");
+            li.textContent = new Date().toLocaleTimeString() + " - " + text;
+            list.prepend(li);
+        }
+
         async function startExam(examId, title) {
             try {
+                currentClientIp = "";
                 const res = await apiFetch(SESSION_API + "/sessions/start", {
                     method: "POST",
                     body: JSON.stringify({ examId, studentId: currentUser.userId })
                 });
                 activeSession = res.session;
                 activePaper = res.paper;
+                currentClientIp = activeSession.clientIp || "";
+                tabSwitchCount = 0;
+                lastTabSwitchMs = 0;
+
+                document.getElementById("proctorFeedList").innerHTML = "";
+                document.getElementById("proctorFeed").classList.add("hidden");
                 document.getElementById("activeExamCard").classList.remove("hidden");
-                document.getElementById("activeExamTitle").textContent = title + " (Session #" + activeSession.sessionId + ")";
+                document.getElementById("activeExamTitle").textContent = title;
+                document.getElementById("sessionMeta").textContent = "Session #" + activeSession.sessionId + " | Switch tabs or windows to test live proctoring";
+                document.getElementById("ipBadge").textContent = "IP: " + activeSession.clientIp;
+                document.getElementById("tabBadge").className = "badge badge-green";
+                document.getElementById("tabBadge").textContent = "Tab Switches: 0";
 
                 let html = "";
-                for (const q of activePaper) {
-                    html += `<div class="q-box"><div><strong>Q${q.questionId} (${q.points} pts):</strong> ${q.text}</div>`;
+                activePaper.forEach((q, idx) => {
+                    html += `<div class="q-card">
+                        <div class="q-header">
+                            <span>${idx + 1}. ${q.text}</span>
+                            <span class="badge badge-blue">${q.points} pts</span>
+                        </div>`;
                     if (q.type === "MCQ" && q.options && q.options.length) {
                         for (const opt of q.options) {
-                            html += `<div><label><input type="radio" name="q_${q.questionId}" value="${opt}"> ${opt}</label></div>`;
+                            html += `<label class="opt-label"><input type="radio" name="q_${q.questionId}" value="${opt}"> <span>${opt}</span></label>`;
                         }
                     } else {
-                        html += `<div style="margin-top:6px;"><input type="text" id="ans_${q.questionId}" placeholder="Your answer" style="width:300px;"></div>`;
+                        html += `<input type="text" id="ans_${q.questionId}" placeholder="Type your answer here..." style="width:100%;max-width:420px;margin-top:6px;">`;
                     }
                     html += "</div>";
-                }
+                });
                 document.getElementById("paperContainer").innerHTML = html;
 
                 if (timerInterval) clearInterval(timerInterval);
                 const endMs = new Date(activeSession.endTime).getTime();
-                timerInterval = setInterval(() => {
+                const tick = () => {
                     const diff = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
                     const m = Math.floor(diff / 60);
                     const s = diff % 60;
-                    document.getElementById("timerDisplay").textContent = "Time Left: " + m + ":" + String(s).padStart(2, "0");
-                }, 1000);
-                showMsg("Exam session started!", false);
+                    document.getElementById("timerDisplay").textContent = m + ":" + String(s).padStart(2, "0");
+                };
+                tick();
+                timerInterval = setInterval(tick, 1000);
+                showMsg("Exam started. Live proctoring is active.", "ok");
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
         }
 
-        async function sendTabSwitch() {
+        function recordRealTabSwitch(reason) {
             if (!activeSession) return;
-            try {
-                await apiFetch(SESSION_API + "/events/tab-switch", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        sessionId: activeSession.sessionId,
-                        examId: activeSession.examId,
-                        studentId: activeSession.studentId
-                    })
-                });
-                showMsg("Tab-switch event recorded by ProctoringAuditAspect", true);
-            } catch (e) {
-                showMsg(e.message, true);
-            }
+            const now = Date.now();
+            if (now - lastTabSwitchMs < 1500) return;
+            lastTabSwitchMs = now;
+
+            tabSwitchCount += 1;
+            const badge = document.getElementById("tabBadge");
+            badge.className = "badge badge-red";
+            badge.textContent = "Tab Switches: " + tabSwitchCount;
+            appendProctorAlert("Tab switch detected (" + reason + ") - logged to Proctoring Service");
+            showMsg("Warning: Tab switch #" + tabSwitchCount + " detected and logged!", "warn");
+
+            fetch(SESSION_API + "/events/tab-switch", {
+                method: "POST",
+                keepalive: true,
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Client-IP": currentClientIp
+                },
+                body: JSON.stringify({
+                    sessionId: activeSession.sessionId,
+                    examId: activeSession.examId,
+                    studentId: activeSession.studentId,
+                    ipAddress: currentClientIp
+                })
+            }).catch(() => {});
         }
 
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && activeSession) {
-                sendTabSwitch();
+                recordRealTabSwitch("switched browser tab");
             }
         });
+
+        window.addEventListener("blur", () => {
+            if (activeSession) {
+                recordRealTabSwitch("left exam window");
+            }
+        });
+
+        async function simulateIpChange() {
+            if (!activeSession) return;
+            const newIp = document.getElementById("simIpInput").value.trim();
+            if (!newIp) return;
+            try {
+                await apiFetch(SESSION_API + "/events/ip-change", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        sessionId: activeSession.sessionId,
+                        examId: activeSession.examId,
+                        studentId: activeSession.studentId,
+                        ipAddress: newIp
+                    })
+                });
+                const oldIp = currentClientIp;
+                currentClientIp = newIp;
+                document.getElementById("ipBadge").className = "badge badge-amber";
+                document.getElementById("ipBadge").textContent = "IP Changed: " + newIp;
+                appendProctorAlert("IP address changed from " + oldIp + " to " + newIp + " - logged to Proctoring Service");
+                showMsg("IP change to " + newIp + " recorded!", "warn");
+            } catch (e) {
+                showMsg(e.message, "error");
+            }
+        }
 
         async function submitExam() {
             if (!activeSession) return;
@@ -417,22 +858,28 @@
                 if (timerInterval) clearInterval(timerInterval);
                 activeSession = null;
                 document.getElementById("activeExamCard").classList.add("hidden");
-                showMsg("Exam submitted! Score: " + grade.totalScore + " / " + grade.maxMarks, false);
+                showMsg("Submitted! Your automated score is " + grade.totalScore + " / " + grade.maxMarks, "ok");
                 await loadMyGrades();
             } catch (e) {
-                showMsg(e.message, true);
+                showMsg(e.message, "error");
             }
         }
 
         async function loadMyGrades() {
             const grades = await apiFetch(GRADING_API + "/grades/student/" + currentUser.userId);
             if (!grades.length) {
-                document.getElementById("myGrades").innerHTML = "<p>No grades yet.</p>";
+                document.getElementById("myGrades").innerHTML = "<div class='empty'>No completed exams yet.</div>";
                 return;
             }
-            let html = "<table><tr><th>Exam ID</th><th>Session ID</th><th>Score</th><th>Max Marks</th><th>Submitted At</th></tr>";
+            let html = "<table><tr><th>Exam ID</th><th>Session</th><th>Score</th><th>Submitted At</th></tr>";
             for (const g of grades) {
-                html += `<tr><td>${g.examId}</td><td>${g.sessionId}</td><td>${g.totalScore}</td><td>${g.maxMarks}</td><td>${g.submittedAt}</td></tr>`;
+                const pct = g.maxMarks > 0 ? Math.round((g.totalScore / g.maxMarks) * 100) : 0;
+                html += `<tr>
+                    <td>Exam #${g.examId}</td>
+                    <td>#${g.sessionId}</td>
+                    <td><span class="badge badge-green">${g.totalScore} / ${g.maxMarks} (${pct}%)</span></td>
+                    <td>${formatTime(g.submittedAt)}</td>
+                </tr>`;
             }
             html += "</table>";
             document.getElementById("myGrades").innerHTML = html;

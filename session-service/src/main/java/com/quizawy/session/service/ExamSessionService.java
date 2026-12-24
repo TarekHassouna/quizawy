@@ -10,6 +10,7 @@ import com.quizawy.session.exception.ResourceNotFoundException;
 import com.quizawy.session.model.ExamSession;
 import com.quizawy.session.model.SessionStatus;
 import com.quizawy.session.repository.ExamSessionRepository;
+import com.quizawy.session.util.IpResolver;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
@@ -59,7 +60,7 @@ public class ExamSessionService {
                 studentId,
                 now,
                 endTime,
-                clientIp,
+                IpResolver.normalize(clientIp),
                 SessionStatus.IN_PROGRESS));
 
         return new StartSessionResponse(saved, paper != null ? paper : Collections.emptyList());
@@ -89,13 +90,17 @@ public class ExamSessionService {
 
     public ProctoringEventDTO buildTabSwitchEvent(EventRequest request, String fallbackIp) {
         ExamSession session = getSession(request.sessionId());
-        String ip = (request.ipAddress() != null && !request.ipAddress().isBlank()) ? request.ipAddress() : fallbackIp;
+        String ip = (request.ipAddress() != null && !request.ipAddress().isBlank())
+                ? IpResolver.normalize(request.ipAddress())
+                : IpResolver.normalize(fallbackIp);
         return new ProctoringEventDTO(session.getSessionId(), session.getExamId(), session.getStudentId(), "TAB_SWITCH", ip);
     }
 
     public ProctoringEventDTO buildIpChangeEvent(EventRequest request, String fallbackIp) {
         ExamSession session = getSession(request.sessionId());
-        String newIp = (request.ipAddress() != null && !request.ipAddress().isBlank()) ? request.ipAddress() : fallbackIp;
+        String newIp = (request.ipAddress() != null && !request.ipAddress().isBlank())
+                ? IpResolver.normalize(request.ipAddress())
+                : IpResolver.normalize(fallbackIp);
         session.setClientIp(newIp);
         sessionRepository.save(session);
         return new ProctoringEventDTO(session.getSessionId(), session.getExamId(), session.getStudentId(), "IP_CHANGE", newIp);
