@@ -79,4 +79,13 @@ class ExamServiceIntegrationTest {
         mockMvc.perform(delete("/exams/1").header("X-User-Role", "STUDENT"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void rejectsMcqWhenCorrectAnswerNotInOptions() throws Exception {
+        mockMvc.perform(post("/exams/1/questions")
+                        .header("X-User-Role", "INSTRUCTOR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"How are u\",\"type\":\"MCQ\",\"options\":[\"not good\",\"bad\",\"awful\"],\"correctAnswer\":\"mohamed\",\"points\":5}"))
+                .andExpect(status().isBadRequest());
+    }
 }

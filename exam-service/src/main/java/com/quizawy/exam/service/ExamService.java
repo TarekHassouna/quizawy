@@ -6,6 +6,7 @@ import com.quizawy.exam.dto.SanitizedQuestionDTO;
 import com.quizawy.exam.exception.ResourceNotFoundException;
 import com.quizawy.exam.model.Exam;
 import com.quizawy.exam.model.Question;
+import com.quizawy.exam.model.QuestionType;
 import com.quizawy.exam.repository.ExamRepository;
 import com.quizawy.exam.repository.QuestionRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,6 +66,7 @@ public class ExamService {
 
     public Question addQuestion(Long examId, Question question) {
         getExamById(examId);
+        validateQuestion(question);
         question.setExamId(examId);
         Question saved = questionRepository.save(question);
         recalculateTotalMarks(examId);
@@ -78,6 +80,7 @@ public class ExamService {
 
     public Question updateQuestion(Long examId, Long questionId, Question updated) {
         getExamById(examId);
+        validateQuestion(updated);
         Question existing = questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("The requested question was not found."));
         existing.setText(updated.getText());
@@ -88,6 +91,33 @@ public class ExamService {
         Question saved = questionRepository.save(existing);
         recalculateTotalMarks(examId);
         return saved;
+    }
+
+    private void validateQuestion(Question question) {
+        if (question.getText() == null || question.getText().isBlank()) {
+            throw new IllegalArgumentException("Please enter the question text.");
+        }
+        if (question.getPoints() <= 0) {
+            throw new IllegalArgumentException("Question points must be greater than 0.");
+        }
+        if (question.getCorrectAnswer() == null || question.getCorrectAnswer().isBlank()) {
+            throw new IllegalArgumentException("Please enter the correct answer.");
+        }
+        if (question.getType() == QuestionType.MCQ) {
+            List<String> options = question.getOptions();
+            if (options == null || options.size() < 2) {
+                throw new IllegalArgumentException("MCQ questions must have at least 2 options.");
+            }
+            String answer = question.getCorrectAnswer().trim();
+            String matched = options.stream()
+                    .filter(o -> o != null && o.trim().equalsIgnoreCase(answer))
+                    .findFirst()
+                    .orElse(null);
+            if (matched == null) {
+                throw new IllegalArgumentException("The correct answer must match one of the provided MCQ options.");
+            }
+            question.setCorrectAnswer(matched.trim());
+        }
     }
 
     public void deleteQuestion(Long examId, Long questionId) {
