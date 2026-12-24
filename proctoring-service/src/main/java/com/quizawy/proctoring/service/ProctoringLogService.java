@@ -27,6 +27,10 @@ public class ProctoringLogService {
         return logRepository.save(entry);
     }
 
+    public List<ProctoringLog> getAllLogs() {
+        return logRepository.findAllByOrderByTimestampDesc();
+    }
+
     public List<ProctoringLog> getLogsByExam(Long examId) {
         return logRepository.findByExamIdOrderByTimestampAsc(examId);
     }

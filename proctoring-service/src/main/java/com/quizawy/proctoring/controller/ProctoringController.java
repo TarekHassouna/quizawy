@@ -24,6 +24,11 @@ public class ProctoringController {
         return ResponseEntity.status(HttpStatus.CREATED).body(logService.saveEvent(request));
     }
 
+    @GetMapping
+    public List<ProctoringLog> getLogsAll() {
+        return logService.getAllLogs();
+    }
+
     @GetMapping("/{examId}")
     public List<ProctoringLog> getLogsByExam(@PathVariable Long examId) {
         return logService.getLogsByExam(examId);

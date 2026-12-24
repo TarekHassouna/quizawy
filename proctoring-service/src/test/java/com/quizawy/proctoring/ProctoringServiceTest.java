@@ -43,5 +43,11 @@ class ProctoringServiceTest {
 
         mockMvc.perform(get("/logs/1").header("X-User-Role", "INSTRUCTOR"))
                 .andExpect(status().isOk());
+
+        mockMvc.perform(get("/logs").header("X-User-Role", "STUDENT"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/logs").header("X-User-Role", "INSTRUCTOR"))
+                .andExpect(status().isOk());
     }
 }
