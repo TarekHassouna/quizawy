@@ -442,9 +442,22 @@
         let activeSession = null;
         let activePaper = [];
         let timerInterval = null;
+        let ipPollInterval = null;
         let tabSwitchCount = 0;
         let lastTabSwitchMs = 0;
         let currentClientIp = "";
+
+        async function fetchRealPublicIp() {
+            try {
+                const res = await fetch("https://api.ipify.org?format=json");
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.ip) return data.ip;
+                }
+            } catch (e) {
+            }
+            return "";
+        }
 
         function showMsg(text, type) {
             const el = document.getElementById("statusMsg");
@@ -520,6 +533,7 @@
             currentClientIp = "";
             tabSwitchCount = 0;
             if (timerInterval) clearInterval(timerInterval);
+            if (ipPollInterval) clearInterval(ipPollInterval);
             document.getElementById("loginView").classList.remove("hidden");
             document.getElementById("navRight").classList.add("hidden");
             document.getElementById("instructorView").classList.add("hidden");
@@ -713,16 +727,39 @@
 
         async function startExam(examId, title) {
             try {
-                currentClientIp = "";
+                currentClientIp = await fetchRealPublicIp();
                 const res = await apiFetch(SESSION_API + "/sessions/start", {
                     method: "POST",
                     body: JSON.stringify({ examId, studentId: currentUser.userId })
                 });
                 activeSession = res.session;
                 activePaper = res.paper;
-                currentClientIp = activeSession.clientIp || "";
+                currentClientIp = activeSession.clientIp || currentClientIp;
                 tabSwitchCount = 0;
                 lastTabSwitchMs = 0;
+
+                if (ipPollInterval) clearInterval(ipPollInterval);
+                ipPollInterval = setInterval(async () => {
+                    if (!activeSession) return;
+                    const latestIp = await fetchRealPublicIp();
+                    if (latestIp && currentClientIp && latestIp !== currentClientIp) {
+                        const oldIp = currentClientIp;
+                        currentClientIp = latestIp;
+                        document.getElementById("ipBadge").className = "badge badge-amber";
+                        document.getElementById("ipBadge").textContent = "IP Changed: " + latestIp;
+                        appendProctorAlert("Real IP changed from " + oldIp + " to " + latestIp + " - logged to Proctoring Service");
+                        showMsg("Real IP change detected: " + latestIp, "warn");
+                        apiFetch(SESSION_API + "/events/ip-change", {
+                            method: "POST",
+                            body: JSON.stringify({
+                                sessionId: activeSession.sessionId,
+                                examId: activeSession.examId,
+                                studentId: activeSession.studentId,
+                                ipAddress: latestIp
+                            })
+                        }).catch(() => {});
+                    }
+                }, 10000);
 
                 document.getElementById("proctorFeedList").innerHTML = "";
                 document.getElementById("proctorFeed").classList.add("hidden");
@@ -856,6 +893,7 @@
                     })
                 });
                 if (timerInterval) clearInterval(timerInterval);
+                if (ipPollInterval) clearInterval(ipPollInterval);
                 activeSession = null;
                 document.getElementById("activeExamCard").classList.add("hidden");
                 showMsg("Submitted! Your automated score is " + grade.totalScore + " / " + grade.maxMarks, "ok");
