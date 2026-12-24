@@ -15,6 +15,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class RoleSecurityAspect {
 
     @Pointcut("execution(* com.quizawy.exam.controller.ExamController.createExam(..)) || "
+            + "execution(* com.quizawy.exam.controller.ExamController.deleteExam(..)) || "
             + "execution(* com.quizawy.exam.controller.ExamController.getQuestions(..)) || "
             + "execution(* com.quizawy.exam.controller.ExamController.addQuestion(..)) || "
             + "execution(* com.quizawy.exam.controller.ExamController.updateQuestion(..)) || "

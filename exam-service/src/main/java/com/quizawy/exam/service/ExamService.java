@@ -54,6 +54,15 @@ public class ExamService {
         return examRepository.save(exam);
     }
 
+    public void deleteExam(Long examId) {
+        getExamById(examId);
+        List<Question> questions = questionRepository.findByExamId(examId);
+        if (!questions.isEmpty()) {
+            questionRepository.deleteAll(questions);
+        }
+        examRepository.deleteById(examId);
+    }
+
     public Question addQuestion(Long examId, Question question) {
         getExamById(examId);
         question.setExamId(examId);

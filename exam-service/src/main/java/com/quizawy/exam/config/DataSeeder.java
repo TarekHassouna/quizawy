@@ -34,9 +34,16 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        userRepository.findByEmail("instructor@quizawy.com").ifPresent(u -> {
+            if ("Dr. Wafaa Samy".equals(u.getName())) {
+                u.setName("Instructor Admin");
+                userRepository.save(u);
+            }
+        });
+
         if (userRepository.count() == 0) {
             User instructor = userRepository.save(new User(
-                    "Dr. Wafaa Samy",
+                    "Instructor Admin",
                     "instructor@quizawy.com",
                     passwordEncoder.encode("instructor123"),
                     Role.INSTRUCTOR));

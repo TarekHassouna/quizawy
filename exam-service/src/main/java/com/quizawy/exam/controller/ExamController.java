@@ -37,6 +37,12 @@ public class ExamController {
         return ResponseEntity.status(HttpStatus.CREATED).body(examService.createExam(exam));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteExam(@PathVariable Long id) {
+        examService.deleteExam(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}/questions")
     public List<Question> getQuestions(@PathVariable Long id) {
         return examService.getAllQuestionsForExam(id);
