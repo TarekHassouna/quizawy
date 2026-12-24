@@ -80,13 +80,16 @@ public class ExamService {
         return savedExam;
     }
 
-    public void deleteExam(Long examId) {
-        getExamById(examId);
-        List<Question> questions = questionRepository.findByExamId(examId);
-        if (!questions.isEmpty()) {
-            questionRepository.deleteAll(questions);
-        }
-        examRepository.deleteById(examId);
+    public Exam endExam(Long examId) {
+        Exam exam = getExamById(examId);
+        exam.setActive(false);
+        return examRepository.save(exam);
+    }
+
+    public Exam resumeExam(Long examId) {
+        Exam exam = getExamById(examId);
+        exam.setActive(true);
+        return examRepository.save(exam);
     }
 
     public Question addQuestion(Long examId, Question question) {

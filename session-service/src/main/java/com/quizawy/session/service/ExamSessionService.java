@@ -47,6 +47,10 @@ public class ExamSessionService {
             throw new ResourceNotFoundException("This exam could not be found.");
         }
 
+        if (!exam.active()) {
+            throw new IllegalArgumentException("This exam is currently ended by the instructor.");
+        }
+
         List<Object> paper = examClient.get()
                 .uri("/exams/{id}/paper", examId)
                 .retrieve()
@@ -78,8 +82,19 @@ public class ExamSessionService {
             session.setStatus(SessionStatus.EXPIRED);
             session = sessionRepository.save(session);
         }
-        boolean valid = !expired && session.getStatus() == SessionStatus.IN_PROGRESS;
-        return new SessionValidityDTO(valid, expired, session);
+        boolean examActive = true;
+        try {
+            ExamInfoDTO exam = examClient.get()
+                    .uri("/exams/{id}", session.getExamId())
+                    .retrieve()
+                    .body(ExamInfoDTO.class);
+            if (exam != null) {
+                examActive = exam.active();
+            }
+        } catch (Exception ignored) {
+        }
+        boolean valid = !expired && examActive && session.getStatus() == SessionStatus.IN_PROGRESS;
+        return new SessionValidityDTO(valid, expired || !examActive, session);
     }
 
     public ExamSession completeSession(Long sessionId) {

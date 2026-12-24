@@ -13,7 +13,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -85,9 +84,17 @@ class ExamServiceIntegrationTest {
     }
 
     @Test
-    void onlyInstructorCanDeleteExam() throws Exception {
-        mockMvc.perform(delete("/exams/1").header("X-User-Role", "STUDENT"))
+    void onlyInstructorCanEndAndResumeExam() throws Exception {
+        mockMvc.perform(post("/exams/1/end").header("X-User-Role", "STUDENT"))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/exams/1/end").header("X-User-Role", "INSTRUCTOR"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"active\":false")));
+
+        mockMvc.perform(post("/exams/1/resume").header("X-User-Role", "INSTRUCTOR"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"active\":true")));
     }
 
     @Test

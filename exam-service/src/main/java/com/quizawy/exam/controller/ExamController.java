@@ -38,10 +38,14 @@ public class ExamController {
         return ResponseEntity.status(HttpStatus.CREATED).body(examService.createExam(request));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteExam(@PathVariable Long id) {
-        examService.deleteExam(id);
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{id}/end")
+    public Exam endExam(@PathVariable Long id) {
+        return examService.endExam(id);
+    }
+
+    @PostMapping("/{id}/resume")
+    public Exam resumeExam(@PathVariable Long id) {
+        return examService.resumeExam(id);
     }
 
     @GetMapping("/{id}/questions")

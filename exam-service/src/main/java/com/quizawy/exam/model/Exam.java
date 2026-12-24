@@ -14,6 +14,7 @@ public class Exam {
     private int durationMinutes;
     private double totalMarks;
     private Long instructorId;
+    private Boolean active = true;
 
     public Exam() {
     }
@@ -24,6 +25,7 @@ public class Exam {
         this.durationMinutes = durationMinutes;
         this.totalMarks = totalMarks;
         this.instructorId = instructorId;
+        this.active = true;
     }
 
     public Long getExamId() {
@@ -72,5 +74,13 @@ public class Exam {
 
     public void setInstructorId(Long instructorId) {
         this.instructorId = instructorId;
+    }
+
+    public boolean isActive() {
+        return active == null || active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
     }
 }
