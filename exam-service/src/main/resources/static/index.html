@@ -381,6 +381,53 @@
         }
         .opt-label:hover { border-color: #93c5fd; background: #eff6ff; }
         .opt-label input[type="radio"] { width: auto; margin: 0; }
+        .mcq-builder {
+            margin-bottom: 14px;
+        }
+        .mcq-option-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface-soft);
+            margin-bottom: 8px;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .mcq-option-row.correct {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+        .mcq-option-row input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: #059669;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .mcq-option-row input[type="text"] {
+            flex: 1;
+            background: #fff;
+        }
+        .mcq-correct-tag {
+            font-size: 11px;
+            font-weight: 700;
+            color: #047857;
+            background: #d1fae5;
+            padding: 3px 8px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+        .mcq-remove {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 7px 10px;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .mcq-remove:hover { background: #fecaca; }
         .proctor-feed {
             background: #fff7ed;
             border: 1px solid #fed7aa;
@@ -537,19 +584,20 @@
                         <input id="qPoints" type="number" value="5" min="1">
                     </div>
                 </div>
-                <div class="form-grid">
-                    <div id="optionsField" class="field">
-                        <label>Options (comma-separated)</label>
-                        <input id="qOptions" placeholder="Option A, Option B, Option C, Option D">
+                <div id="mcqBuilder" class="mcq-builder">
+                    <div class="row-between" style="margin-bottom: 8px;">
+                        <label style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:0.4px;">MCQ Options (select the correct answer)</label>
+                        <button type="button" class="secondary sm" onclick="addMcqOption()">+ Add Option</button>
                     </div>
-                    <div class="field">
-                        <label>Correct Answer</label>
-                        <input id="qAnswer" placeholder="Exact correct answer">
-                    </div>
-                    <div class="action-group">
-                        <button id="qSubmitBtn" onclick="saveQuestion()">Add Question</button>
-                        <button id="qCancelBtn" class="secondary hidden" onclick="cancelEditQuestion()">Cancel</button>
-                    </div>
+                    <div id="mcqOptionsContainer"></div>
+                </div>
+                <div id="shortAnswerField" class="field hidden">
+                    <label>Correct Answer</label>
+                    <input id="qAnswer" placeholder="Exact correct answer">
+                </div>
+                <div class="action-group" style="margin-bottom: 14px;">
+                    <button id="qSubmitBtn" onclick="saveQuestion()">Add Question</button>
+                    <button id="qCancelBtn" class="secondary hidden" onclick="cancelEditQuestion()">Cancel</button>
                 </div>
                 <div id="questionList" class="table-wrap"></div>
             </div>
@@ -639,6 +687,8 @@
         let selectedExamId = null;
         let editingQuestionId = null;
         let currentExamQuestions = [];
+        let mcqDraftOptions = ["", "", "", ""];
+        let mcqCorrectIndex = 0;
         let activeReportExamId = null;
         let activeSession = null;
         let activePaper = [];
@@ -690,7 +740,64 @@
 
         function toggleOptionsInput() {
             const isMcq = document.getElementById("qType").value === "MCQ";
-            document.getElementById("optionsField").classList.toggle("hidden", !isMcq);
+            document.getElementById("mcqBuilder").classList.toggle("hidden", !isMcq);
+            document.getElementById("shortAnswerField").classList.toggle("hidden", isMcq);
+            if (isMcq) {
+                renderMcqOptions();
+            }
+        }
+
+        function syncMcqInputsToState() {
+            const inputs = document.querySelectorAll("#mcqOptionsContainer input[type='text']");
+            if (inputs.length === mcqDraftOptions.length) {
+                inputs.forEach((inp, i) => {
+                    mcqDraftOptions[i] = inp.value;
+                });
+            }
+        }
+
+        function renderMcqOptions() {
+            const container = document.getElementById("mcqOptionsContainer");
+            if (!container) return;
+            if (mcqCorrectIndex >= mcqDraftOptions.length) {
+                mcqCorrectIndex = 0;
+            }
+            let html = "";
+            mcqDraftOptions.forEach((val, idx) => {
+                const isCorrect = idx === mcqCorrectIndex;
+                const safeVal = String(val || "").replace(/"/g, "&quot;");
+                html += `<div class="mcq-option-row ${isCorrect ? "correct" : ""}">
+                    <input type="radio" name="mcqCorrectChoice" ${isCorrect ? "checked" : ""} onchange="selectCorrectMcq(${idx})" title="Mark as correct answer">
+                    <input type="text" value="${safeVal}" placeholder="Option ${idx + 1}" oninput="mcqDraftOptions[${idx}] = this.value">
+                    ${isCorrect ? '<span class="mcq-correct-tag">Correct</span>' : ''}
+                    ${mcqDraftOptions.length > 2 ? `<button type="button" class="mcq-remove" onclick="removeMcqOption(${idx})" title="Remove option">&times;</button>` : ''}
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function selectCorrectMcq(idx) {
+            syncMcqInputsToState();
+            mcqCorrectIndex = idx;
+            renderMcqOptions();
+        }
+
+        function addMcqOption() {
+            syncMcqInputsToState();
+            mcqDraftOptions.push("");
+            renderMcqOptions();
+        }
+
+        function removeMcqOption(idx) {
+            syncMcqInputsToState();
+            if (mcqDraftOptions.length <= 2) return;
+            mcqDraftOptions.splice(idx, 1);
+            if (mcqCorrectIndex === idx) {
+                mcqCorrectIndex = 0;
+            } else if (mcqCorrectIndex > idx) {
+                mcqCorrectIndex -= 1;
+            }
+            renderMcqOptions();
         }
 
         async function apiFetch(url, options = {}) {
@@ -885,10 +992,16 @@
             editingQuestionId = qId;
             document.getElementById("qText").value = q.text || "";
             document.getElementById("qType").value = q.type || "MCQ";
-            toggleOptionsInput();
             document.getElementById("qPoints").value = q.points;
-            document.getElementById("qOptions").value = (q.options || []).join(", ");
-            document.getElementById("qAnswer").value = q.correctAnswer || "";
+            if ((q.type || "MCQ") === "MCQ") {
+                const opts = (q.options && q.options.length >= 2) ? q.options.slice() : ["", "", "", ""];
+                mcqDraftOptions = opts;
+                const foundIdx = opts.findIndex(o => o && q.correctAnswer && o.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase());
+                mcqCorrectIndex = foundIdx >= 0 ? foundIdx : 0;
+            } else {
+                document.getElementById("qAnswer").value = q.correctAnswer || "";
+            }
+            toggleOptionsInput();
             document.getElementById("qSubmitBtn").textContent = "Save Changes";
             document.getElementById("qCancelBtn").classList.remove("hidden");
             document.getElementById("qText").focus();
@@ -898,10 +1011,11 @@
             editingQuestionId = null;
             document.getElementById("qText").value = "";
             document.getElementById("qType").value = "MCQ";
-            toggleOptionsInput();
             document.getElementById("qPoints").value = 5;
-            document.getElementById("qOptions").value = "";
+            mcqDraftOptions = ["", "", "", ""];
+            mcqCorrectIndex = 0;
             document.getElementById("qAnswer").value = "";
+            toggleOptionsInput();
             document.getElementById("qSubmitBtn").textContent = "Add Question";
             document.getElementById("qCancelBtn").classList.add("hidden");
         }
@@ -909,13 +1023,29 @@
         async function saveQuestion() {
             try {
                 const type = document.getElementById("qType").value;
-                const optsRaw = document.getElementById("qOptions").value.trim();
-                const options = (type === "MCQ" && optsRaw) ? optsRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+                let options = [];
+                let correctAnswer = "";
+                if (type === "MCQ") {
+                    syncMcqInputsToState();
+                    const selectedVal = (mcqDraftOptions[mcqCorrectIndex] || "").trim();
+                    options = mcqDraftOptions.map(s => s.trim()).filter(Boolean);
+                    if (options.length < 2) {
+                        showMsg("Please fill in at least 2 MCQ options.", "error");
+                        return;
+                    }
+                    if (!selectedVal) {
+                        showMsg("Please fill in the option marked as the correct answer.", "error");
+                        return;
+                    }
+                    correctAnswer = selectedVal;
+                } else {
+                    correctAnswer = document.getElementById("qAnswer").value.trim();
+                }
                 const payload = {
                     text: document.getElementById("qText").value.trim(),
                     type: type,
                     options: options,
-                    correctAnswer: document.getElementById("qAnswer").value.trim(),
+                    correctAnswer: correctAnswer,
                     points: Number(document.getElementById("qPoints").value)
                 };
                 if (editingQuestionId) {
