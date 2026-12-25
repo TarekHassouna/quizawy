@@ -37,7 +37,7 @@ All 4 services connect automatically to `jdbc:sqlserver://localhost:1433;databas
 mvn clean package
 ```
 
-Run each service in IntelliJ (`*ServiceApplication`) or via `.\start-all.ps1` on Windows, then open **http://localhost:8081**.
+Run the 4 services manually (`ExamServiceApplication`, `SessionServiceApplication`, `GradingServiceApplication`, and `ProctoringServiceApplication` in IntelliJ or via `java -jar`), then open **http://localhost:8081**.
 
 ### Demo Accounts
 
