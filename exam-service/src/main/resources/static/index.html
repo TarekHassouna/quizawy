@@ -499,7 +499,7 @@
                 <p class="subtitle">Join Quizawy as a Student or Instructor.</p>
                 <div class="field">
                     <label for="regName">Full Name</label>
-                    <input id="regName" type="text" placeholder="e.g. Tarek Hassouna" required>
+                    <input id="regName" type="text" placeholder="Full name" required>
                 </div>
                 <div class="field">
                     <label for="regEmail">Email</label>
@@ -545,11 +545,11 @@
                 <div class="form-grid">
                     <div class="field">
                         <label>Title</label>
-                        <input id="exTitle" placeholder="e.g. CSE447 Quiz 2">
+                        <input id="exTitle" placeholder="Exam title">
                     </div>
                     <div class="field">
                         <label>Course</label>
-                        <input id="exCourse" placeholder="e.g. CSE447">
+                        <input id="exCourse" placeholder="Course name">
                     </div>
                     <div class="field">
                         <label>Duration (min)</label>
@@ -1106,6 +1106,9 @@
 
         async function createExam() {
             try {
+                if (!newExamDraftQuestions.length && document.getElementById("newQText").value.trim()) {
+                    stageQuestionForNewExam();
+                }
                 if (!newExamDraftQuestions.length) {
                     showMsg("Please add at least one question before creating the exam.", "error");
                     return;

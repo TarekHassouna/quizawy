@@ -1,5 +1,7 @@
 package com.quizawy.exam;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizawy.exam.controller.ExamController;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.support.AopUtils;
@@ -9,9 +11,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -29,6 +32,21 @@ class ExamServiceIntegrationTest {
     @Autowired
     private ExamController examController;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private long createSampleExam() throws Exception {
+        String body = "{\"title\":\"Math Quiz\",\"course\":\"MATH101\",\"durationMinutes\":30,\"questions\":[{\"text\":\"What is 2 + 2?\",\"type\":\"MCQ\",\"options\":[\"3\",\"4\",\"5\"],\"correctAnswer\":\"4\",\"points\":5}]}";
+        MvcResult result = mockMvc.perform(post("/exams")
+                        .header("X-User-Role", "INSTRUCTOR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
+        return json.get("examId").asLong();
+    }
+
     @Test
     void roleSecurityAspectProxyIsApplied() {
         assertTrue(AopUtils.isAopProxy(examController));
@@ -39,7 +57,7 @@ class ExamServiceIntegrationTest {
         mockMvc.perform(post("/exams")
                         .header("X-User-Role", "STUDENT")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Unauthorized Exam\",\"course\":\"CSE447\",\"durationMinutes\":10,\"totalMarks\":10}"))
+                        .content("{\"title\":\"Unauthorized Exam\",\"course\":\"MATH101\",\"durationMinutes\":10,\"questions\":[]}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -48,30 +66,21 @@ class ExamServiceIntegrationTest {
         mockMvc.perform(post("/exams")
                         .header("X-User-Role", "INSTRUCTOR")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Empty Exam\",\"course\":\"CSE447\",\"durationMinutes\":30,\"questions\":[]}"))
+                        .content("{\"title\":\"Empty Exam\",\"course\":\"MATH101\",\"durationMinutes\":30,\"questions\":[]}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void instructorCanCreateExam() throws Exception {
-        String body = "{\"title\":\"Final Exam\",\"course\":\"CSE447\",\"durationMinutes\":60,\"questions\":[{\"text\":\"What is AOP?\",\"type\":\"SHORT_ANSWER\",\"options\":[],\"correctAnswer\":\"Aspect Oriented Programming\",\"points\":10}]}";
-        mockMvc.perform(post("/exams")
-                        .header("X-User-Role", "INSTRUCTOR")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isCreated());
-    }
-
-    @Test
-    void sanitizedPaperDoesNotExposeCorrectAnswer() throws Exception {
-        mockMvc.perform(get("/exams/1/paper"))
+    void instructorCanCreateExamAndSanitizedPaperHidesAnswer() throws Exception {
+        long examId = createSampleExam();
+        mockMvc.perform(get("/exams/" + examId + "/paper"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("correctAnswer"))));
     }
 
     @Test
     void registersNewUserAndBlocksDuplicateEmail() throws Exception {
-        String body = "{\"name\":\"Marwan Draz\",\"email\":\"marwan@quizawy.com\",\"password\":\"secret123\",\"role\":\"STUDENT\"}";
+        String body = "{\"name\":\"Alex Test\",\"email\":\"alex@quizawy.com\",\"password\":\"secret123\",\"role\":\"STUDENT\"}";
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -85,24 +94,27 @@ class ExamServiceIntegrationTest {
 
     @Test
     void onlyInstructorCanEndAndResumeExam() throws Exception {
-        mockMvc.perform(post("/exams/1/end").header("X-User-Role", "STUDENT"))
+        long examId = createSampleExam();
+
+        mockMvc.perform(post("/exams/" + examId + "/end").header("X-User-Role", "STUDENT"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/exams/1/end").header("X-User-Role", "INSTRUCTOR"))
+        mockMvc.perform(post("/exams/" + examId + "/end").header("X-User-Role", "INSTRUCTOR"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("\"active\":false")));
 
-        mockMvc.perform(post("/exams/1/resume").header("X-User-Role", "INSTRUCTOR"))
+        mockMvc.perform(post("/exams/" + examId + "/resume").header("X-User-Role", "INSTRUCTOR"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("\"active\":true")));
     }
 
     @Test
     void rejectsMcqWhenCorrectAnswerNotInOptions() throws Exception {
-        mockMvc.perform(post("/exams/1/questions")
+        long examId = createSampleExam();
+        mockMvc.perform(post("/exams/" + examId + "/questions")
                         .header("X-User-Role", "INSTRUCTOR")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"How are u\",\"type\":\"MCQ\",\"options\":[\"not good\",\"bad\",\"awful\"],\"correctAnswer\":\"mohamed\",\"points\":5}"))
+                        .content("{\"text\":\"Pick a color\",\"type\":\"MCQ\",\"options\":[\"Red\",\"Blue\",\"Green\"],\"correctAnswer\":\"Yellow\",\"points\":5}"))
                 .andExpect(status().isBadRequest());
     }
 }
